@@ -7,10 +7,20 @@ import android.webkit.JavascriptInterface;
 
 import org.json.JSONObject;
 
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+
 public class PlanDataBridge {
 
     private static final String PREFS =
             "jushiwushuang_background";
+
+    private static final String API_URL =
+            "https://jushiwushuang-api.lin-bei666ye.workers.dev/api?type=current";
 
     private static final String[] ALLOWED_KEYS = {
             "jushiwushuang_draw_history_v2",
@@ -29,7 +39,6 @@ public class PlanDataBridge {
 
     @JavascriptInterface
     public void saveItem(String key, String value) {
-
         if (key == null || value == null) {
             return;
         }
@@ -46,7 +55,6 @@ public class PlanDataBridge {
 
     @JavascriptInterface
     public String getBackgroundState() {
-
         JSONObject result = new JSONObject();
 
         try {
@@ -63,6 +71,106 @@ public class PlanDataBridge {
 
         } catch (Exception e) {
             return "{}";
+        }
+    }
+
+    // Android 原生读取开奖数据，绕过 WebView 跨域限制
+    @JavascriptInterface
+    public String getCurrentData() {
+
+        HttpURLConnection connection = null;
+
+        try {
+            URL url = new URL(API_URL);
+
+            connection = (HttpURLConnection)
+                    url.openConnection();
+
+            connection.setRequestMethod("GET");
+            connection.setConnectTimeout(15000);
+            connection.setReadTimeout(15000);
+            connection.setUseCaches(false);
+
+            connection.setRequestProperty(
+                    "Accept",
+                    "application/json"
+            );
+
+            connection.setRequestProperty(
+                    "Cache-Control",
+                    "no-cache"
+            );
+
+            connection.setRequestProperty(
+                    "User-Agent",
+                    "Mozilla/5.0 Android"
+            );
+
+            int status = connection.getResponseCode();
+
+            InputStream stream;
+
+            if (status >= 200 && status < 300) {
+                stream = connection.getInputStream();
+            } else {
+                stream = connection.getErrorStream();
+            }
+
+            if (stream == null) {
+                JSONObject error = new JSONObject();
+                error.put("success", false);
+                error.put("message", "服务器没有返回数据，HTTP " + status);
+                return error.toString();
+            }
+
+            BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(
+                            stream,
+                            StandardCharsets.UTF_8
+                    )
+            );
+
+            StringBuilder result = new StringBuilder();
+            String line;
+
+            while ((line = reader.readLine()) != null) {
+                result.append(line);
+            }
+
+            reader.close();
+            stream.close();
+
+            if (status < 200 || status >= 300) {
+                JSONObject error = new JSONObject();
+                error.put("success", false);
+                error.put("message", "数据接口请求失败，HTTP " + status);
+                error.put("detail", result.toString());
+                return error.toString();
+            }
+
+            return result.toString();
+
+        } catch (Exception e) {
+            JSONObject error = new JSONObject();
+
+            try {
+                error.put("success", false);
+                error.put(
+                        "message",
+                        "Android读取失败：" +
+                        (e.getMessage() == null
+                                ? e.getClass().getSimpleName()
+                                : e.getMessage())
+                );
+            } catch (Exception ignored) {
+            }
+
+            return error.toString();
+
+        } finally {
+            if (connection != null) {
+                connection.disconnect();
+            }
         }
     }
 }
