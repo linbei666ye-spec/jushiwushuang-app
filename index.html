@@ -1,0 +1,168 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>举世无双计划</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080e1b;color:#edf3ff;font-family:Arial,"Microsoft YaHei",sans-serif}
+header{text-align:center;padding:24px 12px 18px;background:linear-gradient(135deg,#122b36,#10182e)}
+h1{margin:0;color:#f5d58b;font-size:27px;letter-spacing:3px}
+header p{color:#8fa6b8;font-size:12px;margin:9px 0 0}
+main{max-width:520px;margin:auto;padding:13px}
+.card{background:#121d30;border:1px solid #27364d;border-radius:15px;padding:16px;margin-bottom:13px}
+.title{font-size:15px;font-weight:bold;color:#dbe8fa;margin-bottom:14px}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.info div{background:#0b1425;padding:13px;border-radius:10px;text-align:center}
+.small{font-size:12px;color:#8da2bd}
+.big{font-size:23px;font-weight:bold;color:#f6d68e;margin-top:7px}
+.numbers{display:flex;gap:6px;justify-content:space-between}
+.num{flex:1;min-width:0;background:#183d35;border:1px solid #2d8267;color:#7ff0b7;border-radius:9px;text-align:center;padding:11px 0;font-size:19px;font-weight:bold}
+.progress{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.step{background:#0b1425;border:1px solid #27364d;border-radius:10px;text-align:center;padding:13px 3px}
+.step b{display:block;font-size:14px;margin-bottom:8px}
+.status{font-size:12px;color:#9aacc2}
+button{width:100%;border:0;border-radius:11px;padding:15px;font-size:16px;font-weight:bold;background:linear-gradient(90deg,#d9b56e,#f3dc9c);color:#17202d;margin-top:13px}
+button:active{opacity:.8}
+.result{text-align:center;padding:18px;background:#0b1425;border-radius:11px;font-size:29px;font-weight:bold;color:#8ca0b9}
+.result.win{color:#4ce2a0}
+.result.lose{color:#ff6474}
+.draw{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:11px 0;border-bottom:1px solid #26354a;font-size:12px}
+.draw:last-child{border:0}
+.drawcode{color:#d9e6f8;text-align:right;line-height:1.8}
+.empty{text-align:center;color:#788ba6;padding:20px 0;font-size:13px}
+footer{text-align:center;color:#586a83;font-size:11px;padding:10px 0 25px}
+</style>
+</head>
+<body>
+<header>
+<h1>举世无双计划</h1>
+<p>极速赛车 · 三期固定七码计划</p>
+</header>
+<main>
+<section class="card">
+<div class="title">当前计划</div>
+<div class="info">
+<div><div class="small">随机开奖位置</div><div class="big" id="position">等待开始</div></div>
+<div><div class="small">计划进度</div><div class="big" id="progressText">0 / 3</div></div>
+</div>
+<div class="title" style="margin-top:18px">本轮固定7个数字</div>
+<div class="numbers" id="numbers"></div>
+<button onclick="newPlan()">随机开始新一轮</button>
+</section>
+
+<section class="card">
+<div class="title">三期计划进度</div>
+<div class="progress" id="steps">
+<div class="step"><b>第一期</b><span class="status">等待开奖</span></div>
+<div class="step"><b>第二期</b><span class="status">等待开奖</span></div>
+<div class="step"><b>第三期</b><span class="status">等待开奖</span></div>
+</div>
+</section>
+
+<section class="card">
+<div class="title">本轮最终结果</div>
+<div class="result" id="result">等待开奖</div>
+</section>
+
+<section class="card">
+<div class="title">最新一期开奖</div>
+<div id="latest" class="empty">等待连接开奖数据接口</div>
+</section>
+
+<section class="card">
+<div class="title">最近15期开奖记录</div>
+<div id="history" class="empty">等待读取开奖数据</div>
+</section>
+<footer>举世无双计划 · 自动开奖与三期结算系统</footer>
+</main>
+
+<script>
+const POSITIONS=[
+"冠军","亚军","第三名","第四名","第五名",
+"第六名","第七名","第八名","第九名","第十名"
+];
+
+let plan=null;
+let records=[];
+
+function randomNumbers(){
+ const a=[1,2,3,4,5,6,7,8,9,10];
+ for(let i=a.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [a[i],a[j]]=[a[j],a[i]];
+ }
+ return a.slice(0,7).sort((x,y)=>x-y);
+}
+
+function newPlan(){
+ plan={
+  position:Math.floor(Math.random()*10),
+  numbers:randomNumbers(),
+  count:0,
+  results:[],
+  finished:false
+ };
+ render();
+}
+
+function render(){
+ if(!plan)return;
+ document.getElementById("position").textContent=POSITIONS[plan.position];
+ document.getElementById("progressText").textContent=plan.count+" / 3";
+ document.getElementById("numbers").innerHTML=
+ plan.numbers.map(n=>'<div class="num">'+String(n).padStart(2,"0")+'</div>').join("");
+
+ document.getElementById("steps").innerHTML=
+ [0,1,2].map(i=>{
+  let s="等待开奖";
+  if(plan.results[i]==="中")s="中";
+  if(plan.results[i]==="挂")s="挂";
+  return '<div class="step"><b>第'+["一","二","三"][i]+'期</b><span class="status">'+s+'</span></div>';
+ }).join("");
+
+ const r=document.getElementById("result");
+ r.className="result";
+ r.textContent=plan.finished?(plan.results.includes("中")?"收米":"挂"):"等待开奖";
+ if(plan.finished)r.classList.add(plan.results.includes("中")?"win":"lose");
+}
+
+function settle(draw){
+ if(!plan||plan.finished||plan.count>=3)return;
+ const actual=Number(draw.numbers[plan.position]);
+ if(!Number.isFinite(actual))return;
+
+ const hit=plan.numbers.includes(actual);
+ plan.results.push(hit?"中":"挂");
+ plan.count++;
+
+ if(hit||plan.count===3){
+  plan.finished=true;
+  render();
+  setTimeout(newPlan,1800);
+ }else{
+  render();
+ }
+}
+
+// 只保留真实开奖数据；接口接入后由下一步调用
+function showDraws(draws){
+ if(!Array.isArray(draws)||!draws.length)return;
+ const latest=draws[0];
+ document.getElementById("latest").innerHTML=
+ '<div class="draw"><b>期号：'+latest.issue+'</b><span>'+latest.time+'</span></div>'+
+ '<div class="drawcode">'+latest.numbers.join(" · ")+'</div>';
+
+ document.getElementById("history").innerHTML=
+ draws.slice(0,15).map(d=>
+ '<div class="draw"><div><b>'+d.issue+'</b><br><span class="small">'+d.time+'</span></div>'+
+ '<div class="drawcode">'+d.numbers.join(" · ")+'</div></div>'
+ ).join("");
+}
+
+newPlan();
+</script>
+</body>
+</html>
