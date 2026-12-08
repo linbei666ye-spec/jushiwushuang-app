@@ -19,8 +19,28 @@ header p{margin:8px 0 0;color:#9eacc6;font-size:12px}
 .status{color:#70e6a1}
 .draw-issue{margin-top:13px;font-size:15px;color:#dce7fa}
 .draw-time{margin-top:5px;font-size:12px;color:#8c9bb5}
-.numbers{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-top:15px}
-.ball{height:43px;display:flex;align-items:center;justify-content:center;border-radius:3px;font-size:21px;font-weight:bold;color:white}
+
+/* 最新开奖：10个号码一排 */
+.numbers{
+  display:grid;
+  grid-template-columns:repeat(10,minmax(0,1fr));
+  gap:4px;
+  margin-top:15px;
+}
+.ball{
+  width:100%;
+  height:30px;
+  min-width:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:3px;
+  font-size:14px;
+  font-weight:bold;
+  color:white;
+}
+
+/* 每个号码固定颜色 */
 .num-1{background:#e5d900}
 .num-2{background:#078ecb}
 .num-3{background:#494949}
@@ -31,6 +51,7 @@ header p{margin:8px 0 0;color:#9eacc6;font-size:12px}
 .num-8{background:#f02c12}
 .num-9{background:#810900}
 .num-10{background:#08b51a}
+
 .update-row{display:flex;align-items:center;gap:10px;margin-top:15px}
 button{border:0;border-radius:9px;padding:12px 17px;background:linear-gradient(135deg,#e9c36d,#b98a39);color:#201708;font-weight:bold;font-size:14px;cursor:pointer}
 button:disabled{opacity:.55}
@@ -54,13 +75,39 @@ button:disabled{opacity:.55}
 .win-text{color:#65efa0}
 .lose-text{color:#ff737b}
 .rate-text{color:#f5d58a}
-.table-wrap{overflow-x:auto}
+
+/* 最近15期：号码强制保持一排 */
+.table-wrap{width:100%;overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:12px;min-width:430px}
 th,td{padding:10px 7px;text-align:center;border-bottom:1px solid #293954}
 th{color:#e6ca83;font-weight:normal}
 td{color:#c4d0e4}
 .green{color:#66eda0!important;font-weight:bold}
 .red{color:#ff737b!important;font-weight:bold}
+
+/* 十个开奖号码不允许换行 */
+.draw-balls{
+  display:flex;
+  flex-wrap:nowrap;
+  align-items:center;
+  gap:2px;
+  white-space:nowrap;
+  min-width:228px;
+}
+.draw-balls span{
+  width:21px;
+  height:25px;
+  flex:0 0 21px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  margin:0;
+  padding:0;
+  border-radius:2px;
+  font-size:11px;
+  font-weight:bold;
+  color:white;
+}
 .empty{text-align:center;color:#8292ad;padding:20px 5px;font-size:12px}
 .notice{color:#8d9db8;font-size:11px;line-height:1.7;margin-top:10px}
 .footer{text-align:center;color:#65748d;font-size:11px;padding:12px 0 25px}
@@ -117,7 +164,11 @@ td{color:#c4d0e4}
     <div class="table-wrap">
       <table>
         <thead>
-          <tr><th>期号</th><th>开奖时间</th><th>十个开奖号码</th></tr>
+          <tr>
+            <th>期号</th>
+            <th>开奖时间</th>
+            <th>十个开奖号码</th>
+          </tr>
         </thead>
         <tbody id="drawHistory">
           <tr><td colspan="3" class="empty">等待读取开奖数据</td></tr>
@@ -227,16 +278,25 @@ function createPlan(baseIssue){
 
 function getColor(n){
   const colors={
-    1:"#e5d900",2:"#078ecb",3:"#494949",4:"#f27b00",
-    5:"#20c9c9",6:"#5835ec",7:"#bfc1c3",8:"#f02c12",
-    9:"#810900",10:"#08b51a"
+    1:"#e5d900",
+    2:"#078ecb",
+    3:"#494949",
+    4:"#f27b00",
+    5:"#20c9c9",
+    6:"#5835ec",
+    7:"#bfc1c3",
+    8:"#f02c12",
+    9:"#810900",
+    10:"#08b51a"
   };
   return colors[n]||"#555";
 }
 
+/* 最新开奖十个号码一排 */
 function renderNumbers(numbers){
   const box=document.getElementById("latestNumbers");
   box.innerHTML="";
+
   numbers.forEach(num=>{
     const div=document.createElement("div");
     div.className="ball num-"+num;
@@ -245,62 +305,84 @@ function renderNumbers(numbers){
   });
 }
 
+/* 最近15期开奖，每期十个号码固定并列一排 */
 function renderDrawHistory(){
   const tbody=document.getElementById("drawHistory");
+
   if(!drawHistory.length){
     tbody.innerHTML='<tr><td colspan="3" class="empty">暂无开奖记录</td></tr>';
     return;
   }
 
   tbody.innerHTML=drawHistory.slice(0,15).map(item=>
-    "<tr><td>"+escapeHTML(item.issue)+"</td>"+
+    "<tr>"+
+    "<td>"+escapeHTML(item.issue)+"</td>"+
     "<td>"+escapeHTML(item.time||"--")+"</td>"+
-    "<td>"+item.numbers.map(n=>
-      '<span style="display:inline-block;background:'+getColor(n)+
-      ';color:white;border-radius:2px;padding:3px 5px;margin:2px;font-weight:bold">'+n+'</span>'
-    ).join("")+"</td></tr>"
+    '<td><div class="draw-balls">'+
+    item.numbers.map(n=>
+      '<span style="background:'+getColor(n)+'">'+n+'</span>'
+    ).join("")+
+    '</div></td>'+
+    "</tr>"
   ).join("");
 }
 
 function renderPlan(){
   if(!currentPlan)return;
 
-  document.getElementById("planId").textContent=String(currentPlan.id).slice(-8);
-  document.getElementById("planPosition").textContent="指定位置：第"+currentPlan.position+"名";
+  document.getElementById("planId").textContent=
+    String(currentPlan.id).slice(-8);
 
-  document.getElementById("planCodes").innerHTML=currentPlan.codes.map(n=>
-    '<span class="code-ball num-'+n+'">'+n+'</span>'
-  ).join("");
+  document.getElementById("planPosition").textContent=
+    "指定位置：第"+currentPlan.position+"名";
+
+  document.getElementById("planCodes").innerHTML=
+    currentPlan.codes.map(n=>
+      '<span class="code-ball num-'+n+'">'+n+'</span>'
+    ).join("");
 
   document.getElementById("progress").innerHTML=[0,1,2].map(i=>{
     const item=currentPlan.results[i];
-    let cls="pending",label="待开奖";
+    let cls="pending";
+    let label="待开奖";
+
     if(item){
       cls=item.hit?"hit":"miss";
       label=item.hit?"中":"挂";
     }
-    return '<div class="step '+cls+'"><small>第'+(i+1)+'期</small><strong>'+label+'</strong></div>';
+
+    return '<div class="step '+cls+'">'+
+      '<small>第'+(i+1)+'期</small>'+
+      '<strong>'+label+'</strong>'+
+    '</div>';
   }).join("");
 
   const result=document.getElementById("currentResult");
   result.className="result";
-  result.textContent="进行中 · 已结算 "+currentPlan.count+"/3 期";
+  result.textContent=
+    "进行中 · 已结算 "+currentPlan.count+"/3 期";
 }
 
 function renderStats(){
-  // 只统计最近100轮已完成的历史记录
   const completed=planRecords.slice(0,100).filter(
     item=>item.result==="收米"||item.result==="挂"
   );
 
-  const wins=completed.filter(item=>item.result==="收米").length;
-  const losses=completed.filter(item=>item.result==="挂").length;
+  const wins=completed.filter(
+    item=>item.result==="收米"
+  ).length;
+
+  const losses=completed.filter(
+    item=>item.result==="挂"
+  ).length;
+
   const total=completed.length;
   const rate=total?((wins/total)*100).toFixed(2):"0.00";
 
   document.getElementById("winCount").textContent=wins;
   document.getElementById("loseCount").textContent=losses;
   document.getElementById("winRate").textContent=rate+"%";
+
   document.getElementById("statsDescription").textContent=
     "最近"+total+"轮已完成计划 · 收米率 = 收米次数 ÷ 已完成轮数";
 }
@@ -309,19 +391,22 @@ function renderPlanHistory(){
   const tbody=document.getElementById("planHistory");
 
   if(!planRecords.length){
-    tbody.innerHTML='<tr><td colspan="5" class="empty">暂无计划记录</td></tr>';
+    tbody.innerHTML=
+      '<tr><td colspan="5" class="empty">暂无计划记录</td></tr>';
     renderStats();
     return;
   }
 
   tbody.innerHTML=planRecords.slice(0,100).map(item=>{
     const cls=item.result==="收米"?"green":"red";
+
     return "<tr>"+
       "<td>"+escapeHTML(String(item.id).slice(-8))+"</td>"+
       "<td>第"+item.position+"名</td>"+
       "<td>"+item.codes.join(",")+"</td>"+
       "<td>"+item.count+"/3</td>"+
-      '<td class="'+cls+'">'+item.result+"</td></tr>";
+      '<td class="'+cls+'">'+item.result+"</td>"+
+    "</tr>";
   }).join("");
 
   renderStats();
@@ -329,21 +414,33 @@ function renderPlanHistory(){
 
 function escapeHTML(value){
   return String(value).replace(/[&<>"']/g,c=>({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
   }[c]));
 }
 
 function addDrawHistory(draw){
-  const exists=drawHistory.some(item=>item.issue===draw.issue);
+  const exists=drawHistory.some(
+    item=>item.issue===draw.issue
+  );
+
   if(!exists){
     drawHistory.unshift({
       issue:draw.issue,
       time:draw.time,
       numbers:draw.numbers
     });
+
     drawHistory=drawHistory.slice(0,15);
-    localStorage.setItem(DRAW_KEY,JSON.stringify(drawHistory));
+    localStorage.setItem(
+      DRAW_KEY,
+      JSON.stringify(drawHistory)
+    );
   }
+
   renderDrawHistory();
 }
 
@@ -359,11 +456,16 @@ function settleDraw(draw){
   if(currentIssue<=lastIssue)return;
   if(currentPlan.status!=="进行中")return;
 
-  const actual=Number(draw.numbers[currentPlan.position-1]);
+  const actual=Number(
+    draw.numbers[currentPlan.position-1]
+  );
+
   const hit=currentPlan.codes.includes(actual);
 
   currentPlan.count++;
+
   currentPlan.lastSettledIssue=String(draw.issue);
+
   currentPlan.results.push({
     issue:String(draw.issue),
     actual:actual,
@@ -398,8 +500,6 @@ function finishPlan(result){
   };
 
   planRecords.unshift(finished);
-
-  // 只保留最近100轮已完成计划
   planRecords=planRecords.slice(0,100);
 
   const baseIssue=currentPlan.lastSettledIssue;
@@ -407,7 +507,6 @@ function finishPlan(result){
   saveAll();
   renderPlanHistory();
 
-  // 结束后自动开启下一轮
   createPlan(baseIssue);
 }
 
@@ -415,6 +514,7 @@ async function refreshData(manual){
   if(polling)return;
 
   polling=true;
+
   const btn=document.getElementById("updateBtn");
 
   if(manual){
@@ -425,29 +525,43 @@ async function refreshData(manual){
   try{
     const response=await fetch(
       API+"/api?type=current&_="+Date.now(),
-      {method:"GET",cache:"no-store"}
+      {
+        method:"GET",
+        cache:"no-store"
+      }
     );
 
-    if(!response.ok)throw new Error("数据接口请求失败："+response.status);
+    if(!response.ok){
+      throw new Error("数据接口请求失败："+response.status);
+    }
 
     const data=await response.json();
 
     if(data.success!==true){
-      throw new Error(data.message||data.error||"数据接口返回异常");
+      throw new Error(
+        data.message||data.error||"数据接口返回异常"
+      );
     }
 
     const numbers=data.numbers;
+
     if(!Array.isArray(numbers)||numbers.length!==10){
       throw new Error("开奖号码格式不正确");
     }
 
     const cleanNumbers=numbers.map(Number);
-    if(cleanNumbers.some(n=>!Number.isInteger(n)||n<1||n>10)){
+
+    if(cleanNumbers.some(
+      n=>!Number.isInteger(n)||n<1||n>10
+    )){
       throw new Error("开奖号码内容异常");
     }
 
     const issue=String(data.issue||"");
-    if(!issue)throw new Error("没有读取到开奖期号");
+
+    if(!issue){
+      throw new Error("没有读取到开奖期号");
+    }
 
     const draw={
       issue:issue,
@@ -462,8 +576,12 @@ async function refreshData(manual){
 
     document.getElementById("connection").textContent="连接正常";
     document.getElementById("connection").style.color="#70e6a1";
-    document.getElementById("latestIssue").textContent="最新开奖期号："+draw.issue;
-    document.getElementById("latestTime").textContent="开奖时间："+draw.time;
+
+    document.getElementById("latestIssue").textContent=
+      "最新开奖期号："+draw.issue;
+
+    document.getElementById("latestTime").textContent=
+      "开奖时间："+draw.time;
 
     renderNumbers(draw.numbers);
     addDrawHistory(draw);
@@ -480,7 +598,10 @@ async function refreshData(manual){
   }catch(error){
     document.getElementById("connection").textContent="读取失败";
     document.getElementById("connection").style.color="#ff737b";
-    document.getElementById("updateTime").textContent=error.message||"更新失败";
+
+    document.getElementById("updateTime").textContent=
+      error.message||"更新失败";
+
   }finally{
     polling=false;
     btn.disabled=false;
@@ -491,7 +612,9 @@ async function refreshData(manual){
 renderDrawHistory();
 renderPlanHistory();
 
-if(currentPlan)renderPlan();
+if(currentPlan){
+  renderPlan();
+}
 
 refreshData(false);
 
