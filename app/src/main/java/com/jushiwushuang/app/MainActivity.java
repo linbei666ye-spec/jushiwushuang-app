@@ -34,6 +34,8 @@ public class MainActivity extends AppCompatActivity {
 
     private static final int NOTIFICATION_PERMISSION_CODE = 2001;
 
+    private boolean restoringBackgroundData = false;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -58,7 +60,10 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
-                syncPlanDataToAndroid();
+
+                if (!restoreBackgroundData()) {
+                    syncPlanDataToAndroid();
+                }
             }
         });
 
@@ -75,7 +80,75 @@ public class MainActivity extends AppCompatActivity {
         startDrawMonitor();
     }
 
+    private boolean restoreBackgroundData() {
+
+        if (restoringBackgroundData || webView == null) {
+            return false;
+        }
+
+        restoringBackgroundData = true;
+
+        String javascript =
+                "(function() {" +
+                "try {" +
+                "if (!window.AndroidPlanBridge) return 'error';" +
+
+                "var state = JSON.parse(" +
+                "window.AndroidPlanBridge.getBackgroundState()" +
+                ");" +
+
+                "var keys = [" +
+                "'jushiwushuang_draw_history_v2'," +
+                "'jushiwushuang_current_plan_v2'," +
+                "'jushiwushuang_plan_records_v2'" +
+                "];" +
+
+                "var changed = false;" +
+
+                "keys.forEach(function(key) {" +
+                "if (Object.prototype.hasOwnProperty.call(state,key)) {" +
+                "var oldValue = localStorage.getItem(key);" +
+                "var newValue = state[key];" +
+                "if (oldValue !== newValue) {" +
+                "localStorage.setItem(key,newValue);" +
+                "changed = true;" +
+                "}" +
+                "}" +
+                "});" +
+
+                "if (changed) {" +
+                "sessionStorage.setItem('android_data_restored','1');" +
+                "return 'reload';" +
+                "}" +
+
+                "return 'same';" +
+
+                "} catch(e) {" +
+                "return 'error';" +
+                "}" +
+                "})();";
+
+        webView.evaluateJavascript(javascript, value -> {
+
+            restoringBackgroundData = false;
+
+            if (webView == null || value == null) {
+                return;
+            }
+
+            if ("\"reload\"".equals(value)) {
+                webView.reload();
+            }
+        });
+
+        return true;
+    }
+
     private void syncPlanDataToAndroid() {
+
+        if (webView == null) {
+            return;
+        }
 
         String javascript =
                 "(function() {" +
@@ -89,7 +162,7 @@ public class MainActivity extends AppCompatActivity {
                 "try {" +
                 "var value = localStorage.getItem(key);" +
                 "if (value !== null && window.AndroidPlanBridge) {" +
-                "window.AndroidPlanBridge.saveItem(key, value);" +
+                "window.AndroidPlanBridge.saveItem(key,value);" +
                 "}" +
                 "} catch(e) {}" +
                 "}" +
@@ -99,8 +172,8 @@ public class MainActivity extends AppCompatActivity {
                 "if (!window.__androidPlanSyncInstalled) {" +
                 "window.__androidPlanSyncInstalled = true;" +
                 "var originalSet = localStorage.setItem;" +
-                "localStorage.setItem = function(key, value) {" +
-                "originalSet.call(this, key, value);" +
+                "localStorage.setItem = function(key,value) {" +
+                "originalSet.call(this,key,value);" +
                 "if (keys.indexOf(key) !== -1) sync(key);" +
                 "};" +
                 "}" +
@@ -110,13 +183,18 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void requestNotificationPermission() {
+
         if (Build.VERSION.SDK_INT >= 33) {
-            if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+
+            if (checkSelfPermission(
+                    Manifest.permission.POST_NOTIFICATIONS)
                     != PackageManager.PERMISSION_GRANTED) {
 
                 ActivityCompat.requestPermissions(
                         this,
-                        new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                        new String[]{
+                                Manifest.permission.POST_NOTIFICATIONS
+                        },
                         NOTIFICATION_PERMISSION_CODE
                 );
             }
@@ -157,6 +235,7 @@ public class MainActivity extends AppCompatActivity {
         if (webView != null) {
             webView.saveState(outState);
         }
+
         super.onSaveInstanceState(outState);
     }
 
@@ -175,6 +254,7 @@ public class MainActivity extends AppCompatActivity {
             webView.destroy();
             webView = null;
         }
+
         super.onDestroy();
     }
 }
