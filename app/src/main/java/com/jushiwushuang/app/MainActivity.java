@@ -31,6 +31,7 @@ public class MainActivity extends AppCompatActivity {
 
     private static final String TAG = "Jushiwushuang";
 
+    // 必须是普通网址，不要加 Markdown 链接符号
     private static final String PAGE_URL =
             "https://linbei666ye-spec.github.io/jushiwushuang-app/";
 
@@ -47,6 +48,12 @@ public class MainActivity extends AppCompatActivity {
     private boolean restoringBackgroundData = false;
     private boolean monitorStarted = false;
 
+    // 尝试优先使用 IPv4 网络栈
+    static {
+        System.setProperty("java.net.preferIPv4Stack", "true");
+        System.setProperty("java.net.preferIPv4Addresses", "true");
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -59,16 +66,13 @@ public class MainActivity extends AppCompatActivity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
-
         settings.setJavaScriptCanOpenWindowsAutomatically(true);
         settings.setLoadsImagesAutomatically(true);
         settings.setAllowContentAccess(true);
         settings.setAllowFileAccess(false);
-
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
-
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
 
         if (Build.VERSION.SDK_INT >= 21) {
@@ -96,11 +100,9 @@ public class MainActivity extends AppCompatActivity {
 
                 Log.d(TAG, "网页加载完成：" + url);
 
-                if (!isAppPage(url)) {
-                    return;
+                if (isAppPage(url)) {
+                    restoreBackgroundData();
                 }
-
-                restoreBackgroundData();
             }
 
             @Override
@@ -112,8 +114,10 @@ public class MainActivity extends AppCompatActivity {
                 super.onReceivedError(view, request, error);
 
                 if (request.isForMainFrame()) {
-                    Log.e(TAG,
-                            "网页加载失败：" + error.getDescription());
+                    Log.e(
+                            TAG,
+                            "网页加载失败：" + error.getDescription()
+                    );
                 }
             }
         });
@@ -134,7 +138,6 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private boolean isAppPage(String url) {
-
         if (url == null) {
             return false;
         }
@@ -153,7 +156,6 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void restoreBackgroundData() {
-
         if (webView == null || restoringBackgroundData) {
             return;
         }
@@ -163,36 +165,26 @@ public class MainActivity extends AppCompatActivity {
         String javascript =
                 "(function() {" +
                 "try {" +
-
                 "if (!window.AndroidPlanBridge) return 'bridge_missing';" +
-
                 "var raw = window.AndroidPlanBridge.getBackgroundState();" +
                 "var state = JSON.parse(raw || '{}');" +
-
                 "var keys = [" +
                 "'jushiwushuang_draw_history_v2'," +
                 "'jushiwushuang_current_plan_v2'," +
                 "'jushiwushuang_plan_records_v2'" +
                 "];" +
-
                 "var changed = false;" +
-
                 "keys.forEach(function(key) {" +
                 "if (Object.prototype.hasOwnProperty.call(state,key)) {" +
-
                 "var oldValue = localStorage.getItem(key);" +
                 "var newValue = state[key];" +
-
                 "if (newValue !== null && newValue !== undefined && oldValue !== newValue) {" +
                 "localStorage.setItem(key,String(newValue));" +
                 "changed = true;" +
                 "}" +
-
                 "}" +
                 "});" +
-
                 "return changed ? 'reload' : 'same';" +
-
                 "} catch(e) {" +
                 "return 'error';" +
                 "}" +
@@ -218,63 +210,46 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void syncPlanDataToAndroid() {
-
         if (webView == null) {
             return;
         }
 
         String javascript =
                 "(function() {" +
-
                 "var keys = [" +
                 "'jushiwushuang_draw_history_v2'," +
                 "'jushiwushuang_current_plan_v2'," +
                 "'jushiwushuang_plan_records_v2'" +
                 "];" +
-
                 "function sync(key) {" +
                 "try {" +
-
                 "var value = localStorage.getItem(key);" +
-
                 "if (value !== null && window.AndroidPlanBridge) {" +
                 "window.AndroidPlanBridge.saveItem(key,value);" +
                 "}" +
-
                 "} catch(e) {}" +
                 "}" +
-
                 "keys.forEach(sync);" +
-
                 "if (!window.__androidPlanSyncInstalled) {" +
-
                 "window.__androidPlanSyncInstalled = true;" +
-
                 "var originalSet = localStorage.setItem;" +
-
                 "localStorage.setItem = function(key,value) {" +
-
                 "originalSet.call(this,key,value);" +
-
                 "if (keys.indexOf(key) !== -1) {" +
                 "sync(key);" +
                 "}" +
-
                 "};" +
                 "}" +
-
                 "})();";
 
         webView.evaluateJavascript(javascript, null);
     }
 
     private void requestNotificationPermission() {
-
         if (Build.VERSION.SDK_INT >= 33) {
-
             if (checkSelfPermission(
-                    Manifest.permission.POST_NOTIFICATIONS)
-                    != PackageManager.PERMISSION_GRANTED) {
+                    Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED) {
 
                 ActivityCompat.requestPermissions(
                         this,
@@ -288,7 +263,6 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void startDrawMonitorOnce() {
-
         if (monitorStarted) {
             return;
         }
@@ -328,7 +302,6 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onSaveInstanceState(Bundle outState) {
-
         if (webView != null) {
             webView.saveState(outState);
         }
@@ -338,7 +311,6 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public void onBackPressed() {
-
         if (webView != null && webView.canGoBack()) {
             webView.goBack();
         } else {
@@ -348,7 +320,6 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
-
         if (webView != null) {
             webView.stopLoading();
             webView.destroy();
