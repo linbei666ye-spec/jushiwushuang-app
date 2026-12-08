@@ -8,225 +8,66 @@
 <title>举世无双计划</title>
 <style>
 *{box-sizing:border-box}
-body{
-  margin:0;
-  background:#080d19;
-  color:#edf3ff;
-  font-family:Arial,"Microsoft YaHei",sans-serif;
-}
-header{
-  padding:22px 15px 18px;
-  text-align:center;
-  background:linear-gradient(135deg,#172747,#10182c);
-  border-bottom:1px solid #293b5d;
-}
-header h1{
-  margin:0;
-  font-size:25px;
-  letter-spacing:3px;
-  color:#f5d58a;
-}
-header p{
-  margin:8px 0 0;
-  color:#9eacc6;
-  font-size:12px;
-}
-.container{
-  max-width:650px;
-  margin:auto;
-  padding:13px;
-}
-.card{
-  background:#111b2e;
-  border:1px solid #263653;
-  border-radius:13px;
-  padding:15px;
-  margin-bottom:13px;
-}
-.card-title{
-  font-size:15px;
-  font-weight:bold;
-  color:#f3d58d;
-  margin-bottom:13px;
-}
-.status-line{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:8px;
-  flex-wrap:wrap;
-  font-size:12px;
-  color:#aab8d0;
-}
-.status{
-  color:#70e6a1;
-}
-.draw-issue{
-  margin-top:13px;
-  font-size:15px;
-  color:#dce7fa;
-}
-.draw-time{
-  margin-top:5px;
-  font-size:12px;
-  color:#8c9bb5;
-}
-.numbers{
-  display:grid;
-  grid-template-columns:repeat(5,1fr);
-  gap:9px;
-  margin-top:15px;
-}
-.ball{
-  background:#1b2a46;
-  border:1px solid #40577d;
-  border-radius:9px;
-  text-align:center;
-  padding:11px 2px;
-}
-.ball small{
-  display:block;
-  color:#8ea1c2;
-  font-size:10px;
-  margin-bottom:5px;
-}
-.ball strong{
-  font-size:21px;
-  color:#ffd779;
-}
-.update-row{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  margin-top:15px;
-}
-button{
-  border:0;
-  border-radius:9px;
-  padding:12px 17px;
-  background:linear-gradient(135deg,#e9c36d,#b98a39);
-  color:#201708;
-  font-weight:bold;
-  font-size:14px;
-  cursor:pointer;
-}
-button:disabled{
-  opacity:.55;
-}
-.update-note{
-  color:#91a2bd;
-  font-size:11px;
-  line-height:1.5;
-}
-.plan-position{
-  font-size:22px;
-  font-weight:bold;
-  color:#ffe08b;
-  text-align:center;
-  padding:10px 0;
-}
-.plan-codes{
-  display:flex;
-  flex-wrap:wrap;
-  justify-content:center;
-  gap:9px;
-  margin:14px 0;
-}
-.code-ball{
-  width:42px;
-  height:42px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  border-radius:50%;
-  background:#253a60;
-  border:1px solid #5875a8;
-  color:#ffe08b;
-  font-size:18px;
-  font-weight:bold;
-}
-.progress{
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:8px;
-  margin-top:14px;
-}
-.step{
-  background:#1a2942;
-  border:1px solid #344a6c;
-  border-radius:9px;
-  padding:12px 5px;
-  text-align:center;
-}
-.step small{
-  display:block;
-  color:#94a6c3;
-  font-size:11px;
-  margin-bottom:7px;
-}
-.step strong{
-  font-size:19px;
-  color:#a9b8d0;
-}
+body{margin:0;background:#080d19;color:#edf3ff;font-family:Arial,"Microsoft YaHei",sans-serif}
+header{padding:22px 15px 18px;text-align:center;background:linear-gradient(135deg,#172747,#10182c);border-bottom:1px solid #293b5d}
+header h1{margin:0;font-size:25px;letter-spacing:3px;color:#f5d58a}
+header p{margin:8px 0 0;color:#9eacc6;font-size:12px}
+.container{max-width:650px;margin:auto;padding:13px}
+.card{background:#111b2e;border:1px solid #263653;border-radius:13px;padding:15px;margin-bottom:13px}
+.card-title{font-size:15px;font-weight:bold;color:#f3d58d;margin-bottom:13px}
+.status-line{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:#aab8d0}
+.status{color:#70e6a1}
+.draw-issue{margin-top:13px;font-size:15px;color:#dce7fa}
+.draw-time{margin-top:5px;font-size:12px;color:#8c9bb5}
+.numbers{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-top:15px}
+.ball{height:43px;display:flex;align-items:center;justify-content:center;border-radius:3px;font-size:21px;font-weight:bold;color:white}
+.num-1{background:#e5d900}
+.num-2{background:#078ecb}
+.num-3{background:#494949}
+.num-4{background:#f27b00}
+.num-5{background:#20c9c9}
+.num-6{background:#5835ec}
+.num-7{background:#bfc1c3}
+.num-8{background:#f02c12}
+.num-9{background:#810900}
+.num-10{background:#08b51a}
+.update-row{display:flex;align-items:center;gap:10px;margin-top:15px}
+button{border:0;border-radius:9px;padding:12px 17px;background:linear-gradient(135deg,#e9c36d,#b98a39);color:#201708;font-weight:bold;font-size:14px;cursor:pointer}
+button:disabled{opacity:.55}
+.update-note{color:#91a2bd;font-size:11px;line-height:1.5}
+.plan-position{font-size:22px;font-weight:bold;color:#ffe08b;text-align:center;padding:10px 0}
+.plan-codes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:14px 0}
+.code-ball{width:38px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:3px;color:white;font-size:17px;font-weight:bold}
+.progress{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.step{background:#1a2942;border:1px solid #344a6c;border-radius:9px;padding:12px 5px;text-align:center}
+.step small{display:block;color:#94a6c3;font-size:11px;margin-bottom:7px}
+.step strong{font-size:19px;color:#a9b8d0}
 .step.hit strong{color:#62ed9d}
 .step.miss strong{color:#ff737b}
-.step.pending strong{color:#a9b8d0}
-.result{
-  margin-top:15px;
-  text-align:center;
-  padding:13px;
-  border-radius:9px;
-  background:#1b2a43;
-  color:#aab9d1;
-  font-weight:bold;
-  font-size:18px;
-}
-.result.win{
-  color:#66f0a0;
-  background:#123526;
-}
-.result.lose{
-  color:#ff7a83;
-  background:#3a2029;
-}
+.result{margin-top:15px;text-align:center;padding:13px;border-radius:9px;background:#1b2a43;color:#aab9d1;font-weight:bold;font-size:18px}
+.result.win{color:#66f0a0;background:#123526}
+.result.lose{color:#ff7a83;background:#3a2029}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 15px}
+.stat-box{border-radius:9px;background:#1a2942;padding:12px 4px;text-align:center}
+.stat-box small{display:block;color:#a3b2ca;font-size:11px;margin-bottom:7px}
+.stat-box strong{font-size:23px}
+.win-text{color:#65efa0}
+.lose-text{color:#ff737b}
+.rate-text{color:#f5d58a}
 .table-wrap{overflow-x:auto}
-table{
-  width:100%;
-  border-collapse:collapse;
-  font-size:12px;
-  min-width:430px;
-}
-th,td{
-  padding:10px 7px;
-  text-align:center;
-  border-bottom:1px solid #293954;
-}
+table{width:100%;border-collapse:collapse;font-size:12px;min-width:430px}
+th,td{padding:10px 7px;text-align:center;border-bottom:1px solid #293954}
 th{color:#e6ca83;font-weight:normal}
 td{color:#c4d0e4}
 .green{color:#66eda0!important;font-weight:bold}
 .red{color:#ff737b!important;font-weight:bold}
-.empty{
-  text-align:center;
-  color:#8292ad;
-  padding:20px 5px;
-  font-size:12px;
-}
-.notice{
-  color:#8d9db8;
-  font-size:11px;
-  line-height:1.7;
-  margin-top:10px;
-}
-.footer{
-  text-align:center;
-  color:#65748d;
-  font-size:11px;
-  padding:12px 0 25px;
-}
+.empty{text-align:center;color:#8292ad;padding:20px 5px;font-size:12px}
+.notice{color:#8d9db8;font-size:11px;line-height:1.7;margin-top:10px}
+.footer{text-align:center;color:#65748d;font-size:11px;padding:12px 0 25px}
 </style>
 </head>
-
 <body>
+
 <header>
   <h1>举世无双计划</h1>
   <p>极速赛车 · 七码三期计划系统</p>
@@ -263,17 +104,11 @@ td{color:#c4d0e4}
     <div style="text-align:center;color:#9cacc5;font-size:12px">
       本轮固定7个号码，连续执行三期
     </div>
-    <div class="plan-codes" id="planCodes">
-      <span class="empty">等待生成</span>
-    </div>
-    <div class="progress" id="progress">
-      <div class="step pending"><small>第一期</small><strong>待开奖</strong></div>
-      <div class="step pending"><small>第二期</small><strong>待开奖</strong></div>
-      <div class="step pending"><small>第三期</small><strong>待开奖</strong></div>
-    </div>
+    <div class="plan-codes" id="planCodes"></div>
+    <div class="progress" id="progress"></div>
     <div class="result" id="currentResult">等待开奖结算</div>
     <div class="notice">
-      规则：随机选择一个名次和7个号码。三期内任意一期命中，立即显示「收米」并开启下一轮；三期全部不中，显示「挂」并开启下一轮。
+      三期内任意一期命中，立即显示「收米」并开启下一轮；三期全部不中，显示「挂」并开启下一轮。
     </div>
   </div>
 
@@ -282,24 +117,35 @@ td{color:#c4d0e4}
     <div class="table-wrap">
       <table>
         <thead>
-          <tr>
-            <th>期号</th>
-            <th>开奖时间</th>
-            <th>十个开奖号码</th>
-          </tr>
+          <tr><th>期号</th><th>开奖时间</th><th>十个开奖号码</th></tr>
         </thead>
         <tbody id="drawHistory">
           <tr><td colspan="3" class="empty">等待读取开奖数据</td></tr>
         </tbody>
       </table>
     </div>
-    <div class="notice">
-      这里记录本页面成功读取到的最近15期数据。页面离线期间错过的开奖，不能仅凭最新一期数据还原。
-    </div>
   </div>
 
   <div class="card">
-    <div class="card-title">计划历史记录</div>
+    <div class="card-title">计划历史记录（最近100轮）</div>
+
+    <div class="stats">
+      <div class="stat-box">
+        <small>收米次数</small>
+        <strong class="win-text" id="winCount">0</strong>
+      </div>
+      <div class="stat-box">
+        <small>挂的次数</small>
+        <strong class="lose-text" id="loseCount">0</strong>
+      </div>
+      <div class="stat-box">
+        <small>收米百分比</small>
+        <strong class="rate-text" id="winRate">0%</strong>
+      </div>
+    </div>
+
+    <div class="notice" id="statsDescription">统计最近100轮已完成计划</div>
+
     <div class="table-wrap">
       <table>
         <thead>
@@ -318,188 +164,186 @@ td{color:#c4d0e4}
     </div>
   </div>
 
-  <div class="footer">
-    举世无双计划 · 自动开奖读取与计划结算
-  </div>
+  <div class="footer">举世无双计划 · 自动开奖读取与计划结算</div>
 </div>
 
 <script>
-const API = "https://jushiwushuang-api.lin-bei666ye.workers.dev";
+const API="https://jushiwushuang-api.lin-bei666ye.workers.dev";
 
-const DRAW_KEY = "jushiwushuang_draw_history_v1";
-const PLAN_KEY = "jushiwushuang_current_plan_v1";
-const RECORD_KEY = "jushiwushuang_plan_records_v1";
+const DRAW_KEY="jushiwushuang_draw_history_v2";
+const PLAN_KEY="jushiwushuang_current_plan_v2";
+const RECORD_KEY="jushiwushuang_plan_records_v2";
 
-let polling = false;
-let latestDraw = null;
-let drawHistory = loadJSON(DRAW_KEY, []);
-let currentPlan = loadJSON(PLAN_KEY, null);
-let planRecords = loadJSON(RECORD_KEY, []);
+let polling=false;
+let latestDraw=null;
+let drawHistory=loadJSON(DRAW_KEY,[]);
+let currentPlan=loadJSON(PLAN_KEY,null);
+let planRecords=loadJSON(RECORD_KEY,[]);
 
-function loadJSON(key, fallback){
+function loadJSON(key,fallback){
   try{
-    const value = localStorage.getItem(key);
-    return value ? JSON.parse(value) : fallback;
+    const value=localStorage.getItem(key);
+    return value?JSON.parse(value):fallback;
   }catch(e){
     return fallback;
   }
 }
 
 function saveAll(){
-  localStorage.setItem(DRAW_KEY, JSON.stringify(drawHistory));
-  localStorage.setItem(PLAN_KEY, JSON.stringify(currentPlan));
-  localStorage.setItem(RECORD_KEY, JSON.stringify(planRecords));
+  localStorage.setItem(DRAW_KEY,JSON.stringify(drawHistory));
+  localStorage.setItem(PLAN_KEY,JSON.stringify(currentPlan));
+  localStorage.setItem(RECORD_KEY,JSON.stringify(planRecords));
 }
 
 function issueNumber(issue){
-  const n = Number(String(issue).replace(/\D/g,""));
-  return Number.isFinite(n) ? n : 0;
+  const n=Number(String(issue).replace(/\D/g,""));
+  return Number.isFinite(n)?n:0;
 }
 
 function makeCodes(){
-  const arr = [1,2,3,4,5,6,7,8,9,10];
+  const arr=[1,2,3,4,5,6,7,8,9,10];
   for(let i=arr.length-1;i>0;i--){
-    const j = Math.floor(Math.random()*(i+1));
-    [arr[i],arr[j]] = [arr[j],arr[i]];
+    const j=Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
   }
   return arr.slice(0,7).sort((a,b)=>a-b);
 }
 
 function createPlan(baseIssue){
-  currentPlan = {
-    id: Date.now(),
-    position: Math.floor(Math.random()*10)+1,
-    codes: makeCodes(),
-    startIssue: String(baseIssue),
-    lastSettledIssue: String(baseIssue),
-    count: 0,
-    results: [],
-    status: "进行中",
-    createdAt: new Date().toLocaleString()
+  currentPlan={
+    id:Date.now(),
+    position:Math.floor(Math.random()*10)+1,
+    codes:makeCodes(),
+    startIssue:String(baseIssue),
+    lastSettledIssue:String(baseIssue),
+    count:0,
+    results:[],
+    status:"进行中",
+    createdAt:new Date().toLocaleString()
   };
   saveAll();
   renderPlan();
 }
 
+function getColor(n){
+  const colors={
+    1:"#e5d900",2:"#078ecb",3:"#494949",4:"#f27b00",
+    5:"#20c9c9",6:"#5835ec",7:"#bfc1c3",8:"#f02c12",
+    9:"#810900",10:"#08b51a"
+  };
+  return colors[n]||"#555";
+}
+
 function renderNumbers(numbers){
-  const box = document.getElementById("latestNumbers");
-  box.innerHTML = "";
-  numbers.forEach((num,index)=>{
-    const div = document.createElement("div");
-    div.className = "ball";
-    div.innerHTML =
-      "<small>第"+(index+1)+"名</small><strong>"+num+"</strong>";
+  const box=document.getElementById("latestNumbers");
+  box.innerHTML="";
+  numbers.forEach(num=>{
+    const div=document.createElement("div");
+    div.className="ball num-"+num;
+    div.textContent=num;
     box.appendChild(div);
   });
 }
 
 function renderDrawHistory(){
-  const tbody = document.getElementById("drawHistory");
+  const tbody=document.getElementById("drawHistory");
   if(!drawHistory.length){
-    tbody.innerHTML = '<tr><td colspan="3" class="empty">暂无开奖记录</td></tr>';
+    tbody.innerHTML='<tr><td colspan="3" class="empty">暂无开奖记录</td></tr>';
     return;
   }
 
-  tbody.innerHTML = drawHistory.slice(0,15).map(item=>{
-    return "<tr>"+
-      "<td>"+escapeHTML(item.issue)+"</td>"+
-      "<td>"+escapeHTML(item.time || "--")+"</td>"+
-      "<td>"+item.numbers.join(" · ")+"</td>"+
-      "</tr>";
-  }).join("");
+  tbody.innerHTML=drawHistory.slice(0,15).map(item=>
+    "<tr><td>"+escapeHTML(item.issue)+"</td>"+
+    "<td>"+escapeHTML(item.time||"--")+"</td>"+
+    "<td>"+item.numbers.map(n=>
+      '<span style="display:inline-block;background:'+getColor(n)+
+      ';color:white;border-radius:2px;padding:3px 5px;margin:2px;font-weight:bold">'+n+'</span>'
+    ).join("")+"</td></tr>"
+  ).join("");
 }
 
 function renderPlan(){
-  if(!currentPlan){
-    return;
-  }
+  if(!currentPlan)return;
 
-  document.getElementById("planId").textContent =
-    String(currentPlan.id).slice(-8);
+  document.getElementById("planId").textContent=String(currentPlan.id).slice(-8);
+  document.getElementById("planPosition").textContent="指定位置：第"+currentPlan.position+"名";
 
-  document.getElementById("planPosition").textContent =
-    "指定位置：第"+currentPlan.position+"名";
+  document.getElementById("planCodes").innerHTML=currentPlan.codes.map(n=>
+    '<span class="code-ball num-'+n+'">'+n+'</span>'
+  ).join("");
 
-  document.getElementById("planCodes").innerHTML =
-    currentPlan.codes.map(n=>'<span class="code-ball">'+n+'</span>').join("");
-
-  const progress = document.getElementById("progress");
-
-  progress.innerHTML = [0,1,2].map(i=>{
-    const item = currentPlan.results[i];
-    let cls = "pending";
-    let label = "待开奖";
-
+  document.getElementById("progress").innerHTML=[0,1,2].map(i=>{
+    const item=currentPlan.results[i];
+    let cls="pending",label="待开奖";
     if(item){
-      cls = item.hit ? "hit" : "miss";
-      label = item.hit ? "中" : "挂";
+      cls=item.hit?"hit":"miss";
+      label=item.hit?"中":"挂";
     }
-
-    return '<div class="step '+cls+'">'+
-      '<small>第'+(i+1)+'期</small>'+
-      '<strong>'+label+'</strong>'+
-      '</div>';
+    return '<div class="step '+cls+'"><small>第'+(i+1)+'期</small><strong>'+label+'</strong></div>';
   }).join("");
 
-  const result = document.getElementById("currentResult");
+  const result=document.getElementById("currentResult");
+  result.className="result";
+  result.textContent="进行中 · 已结算 "+currentPlan.count+"/3 期";
+}
 
-  if(currentPlan.status === "收米"){
-    result.className = "result win";
-    result.textContent = "收米";
-  }else if(currentPlan.status === "挂"){
-    result.className = "result lose";
-    result.textContent = "挂";
-  }else{
-    result.className = "result";
-    result.textContent = "进行中 · 已结算 "+currentPlan.count+"/3 期";
-  }
+function renderStats(){
+  // 只统计最近100轮已完成的历史记录
+  const completed=planRecords.slice(0,100).filter(
+    item=>item.result==="收米"||item.result==="挂"
+  );
+
+  const wins=completed.filter(item=>item.result==="收米").length;
+  const losses=completed.filter(item=>item.result==="挂").length;
+  const total=completed.length;
+  const rate=total?((wins/total)*100).toFixed(2):"0.00";
+
+  document.getElementById("winCount").textContent=wins;
+  document.getElementById("loseCount").textContent=losses;
+  document.getElementById("winRate").textContent=rate+"%";
+  document.getElementById("statsDescription").textContent=
+    "最近"+total+"轮已完成计划 · 收米率 = 收米次数 ÷ 已完成轮数";
 }
 
 function renderPlanHistory(){
-  const tbody = document.getElementById("planHistory");
+  const tbody=document.getElementById("planHistory");
 
   if(!planRecords.length){
-    tbody.innerHTML = '<tr><td colspan="5" class="empty">暂无计划记录</td></tr>';
+    tbody.innerHTML='<tr><td colspan="5" class="empty">暂无计划记录</td></tr>';
+    renderStats();
     return;
   }
 
-  tbody.innerHTML = planRecords.slice(0,50).map(item=>{
-    const resultClass = item.result === "收米" ? "green" : "red";
+  tbody.innerHTML=planRecords.slice(0,100).map(item=>{
+    const cls=item.result==="收米"?"green":"red";
     return "<tr>"+
       "<td>"+escapeHTML(String(item.id).slice(-8))+"</td>"+
       "<td>第"+item.position+"名</td>"+
       "<td>"+item.codes.join(",")+"</td>"+
       "<td>"+item.count+"/3</td>"+
-      '<td class="'+resultClass+'">'+item.result+"</td>"+
-      "</tr>";
+      '<td class="'+cls+'">'+item.result+"</td></tr>";
   }).join("");
+
+  renderStats();
 }
 
 function escapeHTML(value){
-  return String(value).replace(/[&<>"']/g,function(c){
-    return {
-      "&":"&amp;",
-      "<":"&lt;",
-      ">":"&gt;",
-      '"':"&quot;",
-      "'":"&#39;"
-    }[c];
-  });
+  return String(value).replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
 }
 
 function addDrawHistory(draw){
-  const exists = drawHistory.some(item=>item.issue === draw.issue);
-
+  const exists=drawHistory.some(item=>item.issue===draw.issue);
   if(!exists){
     drawHistory.unshift({
       issue:draw.issue,
       time:draw.time,
       numbers:draw.numbers
     });
-    drawHistory = drawHistory.slice(0,15);
+    drawHistory=drawHistory.slice(0,15);
     localStorage.setItem(DRAW_KEY,JSON.stringify(drawHistory));
   }
-
   renderDrawHistory();
 }
 
@@ -509,23 +353,17 @@ function settleDraw(draw){
     return;
   }
 
-  const currentIssue = issueNumber(draw.issue);
-  const lastIssue = issueNumber(currentPlan.lastSettledIssue);
+  const currentIssue=issueNumber(draw.issue);
+  const lastIssue=issueNumber(currentPlan.lastSettledIssue);
 
-  // 只结算计划建立之后的新开奖期号
-  if(currentIssue <= lastIssue){
-    return;
-  }
+  if(currentIssue<=lastIssue)return;
+  if(currentPlan.status!=="进行中")return;
 
-  if(currentPlan.status !== "进行中"){
-    return;
-  }
+  const actual=Number(draw.numbers[currentPlan.position-1]);
+  const hit=currentPlan.codes.includes(actual);
 
-  const actual = Number(draw.numbers[currentPlan.position-1]);
-  const hit = currentPlan.codes.includes(actual);
-
-  currentPlan.count += 1;
-  currentPlan.lastSettledIssue = String(draw.issue);
+  currentPlan.count++;
+  currentPlan.lastSettledIssue=String(draw.issue);
   currentPlan.results.push({
     issue:String(draw.issue),
     actual:actual,
@@ -534,13 +372,11 @@ function settleDraw(draw){
   });
 
   if(hit){
-    currentPlan.status = "收米";
     finishPlan("收米");
     return;
   }
 
-  if(currentPlan.count >= 3){
-    currentPlan.status = "挂";
+  if(currentPlan.count>=3){
     finishPlan("挂");
     return;
   }
@@ -550,7 +386,7 @@ function settleDraw(draw){
 }
 
 function finishPlan(result){
-  const finished = {
+  const finished={
     id:currentPlan.id,
     position:currentPlan.position,
     codes:currentPlan.codes,
@@ -562,82 +398,72 @@ function finishPlan(result){
   };
 
   planRecords.unshift(finished);
-  planRecords = planRecords.slice(0,100);
 
-  // 新一轮以本期为起点，不能用本期旧号码结算新计划
-  const baseIssue = currentPlan.lastSettledIssue;
+  // 只保留最近100轮已完成计划
+  planRecords=planRecords.slice(0,100);
+
+  const baseIssue=currentPlan.lastSettledIssue;
+
   saveAll();
   renderPlanHistory();
 
+  // 结束后自动开启下一轮
   createPlan(baseIssue);
 }
 
 async function refreshData(manual){
-  if(polling) return;
+  if(polling)return;
 
-  polling = true;
-  const btn = document.getElementById("updateBtn");
+  polling=true;
+  const btn=document.getElementById("updateBtn");
 
   if(manual){
-    btn.disabled = true;
-    btn.textContent = "更新中...";
+    btn.disabled=true;
+    btn.textContent="更新中...";
   }
 
   try{
-    const response = await fetch(
+    const response=await fetch(
       API+"/api?type=current&_="+Date.now(),
-      {
-        method:"GET",
-        cache:"no-store"
-      }
+      {method:"GET",cache:"no-store"}
     );
 
-    if(!response.ok){
-      throw new Error("数据接口请求失败："+response.status);
+    if(!response.ok)throw new Error("数据接口请求失败："+response.status);
+
+    const data=await response.json();
+
+    if(data.success!==true){
+      throw new Error(data.message||data.error||"数据接口返回异常");
     }
 
-    const data = await response.json();
-
-    if(data.success !== true){
-      throw new Error(data.message || data.error || "数据接口返回异常");
-    }
-
-    const numbers = data.numbers;
-
-    if(!Array.isArray(numbers) || numbers.length !== 10){
+    const numbers=data.numbers;
+    if(!Array.isArray(numbers)||numbers.length!==10){
       throw new Error("开奖号码格式不正确");
     }
 
-    const cleanNumbers = numbers.map(Number);
-
+    const cleanNumbers=numbers.map(Number);
     if(cleanNumbers.some(n=>!Number.isInteger(n)||n<1||n>10)){
       throw new Error("开奖号码内容异常");
     }
 
-    const issue = String(data.issue || "");
-    if(!issue){
-      throw new Error("没有读取到开奖期号");
-    }
+    const issue=String(data.issue||"");
+    if(!issue)throw new Error("没有读取到开奖期号");
 
-    const draw = {
+    const draw={
       issue:issue,
-      time:String(data.time || "--"),
+      time:String(data.time||"--"),
       numbers:cleanNumbers
     };
 
-    const isNew = !latestDraw ||
-      issueNumber(draw.issue) > issueNumber(latestDraw.issue);
+    const isNew=!latestDraw||
+      issueNumber(draw.issue)>issueNumber(latestDraw.issue);
 
-    latestDraw = draw;
+    latestDraw=draw;
 
-    document.getElementById("connection").textContent = "连接正常";
-    document.getElementById("connection").style.color = "#70e6a1";
-
-    document.getElementById("latestIssue").textContent =
-      "最新开奖期号："+draw.issue;
-
-    document.getElementById("latestTime").textContent =
-      "开奖时间："+draw.time;
+    document.getElementById("connection").textContent="连接正常";
+    document.getElementById("connection").style.color="#70e6a1";
+    document.getElementById("latestIssue").textContent="最新开奖期号："+draw.issue;
+    document.getElementById("latestTime").textContent="开奖时间："+draw.time;
 
     renderNumbers(draw.numbers);
     addDrawHistory(draw);
@@ -648,35 +474,30 @@ async function refreshData(manual){
       settleDraw(draw);
     }
 
-    document.getElementById("updateTime").textContent =
+    document.getElementById("updateTime").textContent=
       "最近更新："+new Date().toLocaleTimeString();
 
   }catch(error){
-    document.getElementById("connection").textContent = "读取失败";
-    document.getElementById("connection").style.color = "#ff737b";
-    document.getElementById("updateTime").textContent =
-      error.message || "更新失败";
+    document.getElementById("connection").textContent="读取失败";
+    document.getElementById("connection").style.color="#ff737b";
+    document.getElementById("updateTime").textContent=error.message||"更新失败";
   }finally{
-    polling = false;
-    btn.disabled = false;
-    btn.textContent = "立即更新";
+    polling=false;
+    btn.disabled=false;
+    btn.textContent="立即更新";
   }
 }
 
-// 页面启动时先读取一次
 renderDrawHistory();
 renderPlanHistory();
 
-if(currentPlan){
-  renderPlan();
-}
+if(currentPlan)renderPlan();
 
-// 每30秒自动读取最新开奖
 refreshData(false);
+
 setInterval(function(){
   refreshData(false);
 },30000);
-
 </script>
 </body>
 </html>
