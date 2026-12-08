@@ -342,7 +342,7 @@ public class DrawMonitorWorker extends Worker {
             return "挂";
         }
 
-        return hit ? "中" : "挂";
+        return "继续";
     }
 
     private void finishPlan(
