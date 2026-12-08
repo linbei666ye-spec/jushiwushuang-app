@@ -3,13 +3,17 @@ package com.jushiwushuang.app;
 
 import android.Manifest;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceError;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
@@ -25,7 +29,7 @@ import java.util.concurrent.TimeUnit;
 
 public class MainActivity extends AppCompatActivity {
 
-    private WebView webView;
+    private static final String TAG = "Jushiwushuang";
 
     private static final String PAGE_URL =
             "https://linbei666ye-spec.github.io/jushiwushuang-app/";
@@ -38,6 +42,8 @@ public class MainActivity extends AppCompatActivity {
 
     private static final int NOTIFICATION_PERMISSION_CODE = 2001;
 
+    private WebView webView;
+
     private boolean restoringBackgroundData = false;
     private boolean monitorStarted = false;
 
@@ -49,17 +55,38 @@ public class MainActivity extends AppCompatActivity {
         setContentView(webView);
 
         WebSettings settings = webView.getSettings();
+
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
+
+        settings.setJavaScriptCanOpenWindowsAutomatically(true);
+        settings.setLoadsImagesAutomatically(true);
+        settings.setAllowContentAccess(true);
+        settings.setAllowFileAccess(false);
+
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
+
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+
+        if (Build.VERSION.SDK_INT >= 21) {
+            settings.setMixedContentMode(
+                    WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            );
+        }
+
+        if (Build.VERSION.SDK_INT >= 26) {
+            settings.setSafeBrowsingEnabled(true);
+        }
 
         webView.addJavascriptInterface(
                 new PlanDataBridge(this),
                 "AndroidPlanBridge"
         );
+
+        webView.setWebChromeClient(new WebChromeClient());
 
         webView.setWebViewClient(new WebViewClient() {
 
@@ -67,33 +94,67 @@ public class MainActivity extends AppCompatActivity {
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
 
-                if (url == null || !url.startsWith(PAGE_URL)) {
+                Log.d(TAG, "网页加载完成：" + url);
+
+                if (!isAppPage(url)) {
                     return;
                 }
 
                 restoreBackgroundData();
             }
+
+            @Override
+            public void onReceivedError(
+                    WebView view,
+                    WebResourceRequest request,
+                    WebResourceError error
+            ) {
+                super.onReceivedError(view, request, error);
+
+                if (request.isForMainFrame()) {
+                    Log.e(TAG,
+                            "网页加载失败：" + error.getDescription());
+                }
+            }
         });
 
-        webView.setWebChromeClient(new WebChromeClient());
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
 
         if (savedInstanceState == null) {
             webView.loadUrl(PAGE_URL);
         } else {
             webView.restoreState(savedInstanceState);
+
+            if (webView.getUrl() == null) {
+                webView.loadUrl(PAGE_URL);
+            }
         }
 
         requestNotificationPermission();
     }
 
-    private void restoreBackgroundData() {
+    private boolean isAppPage(String url) {
 
-        if (webView == null) {
-            return;
+        if (url == null) {
+            return false;
         }
 
-        if (restoringBackgroundData) {
+        try {
+            Uri uri = Uri.parse(url);
+
+            return "https".equals(uri.getScheme())
+                    && "linbei666ye-spec.github.io".equals(uri.getHost())
+                    && uri.getPath() != null
+                    && uri.getPath().startsWith("/jushiwushuang-app");
+
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void restoreBackgroundData() {
+
+        if (webView == null || restoringBackgroundData) {
             return;
         }
 
@@ -103,11 +164,10 @@ public class MainActivity extends AppCompatActivity {
                 "(function() {" +
                 "try {" +
 
-                "if (!window.AndroidPlanBridge) return 'error';" +
+                "if (!window.AndroidPlanBridge) return 'bridge_missing';" +
 
-                "var state = JSON.parse(" +
-                "window.AndroidPlanBridge.getBackgroundState()" +
-                ");" +
+                "var raw = window.AndroidPlanBridge.getBackgroundState();" +
+                "var state = JSON.parse(raw || '{}');" +
 
                 "var keys = [" +
                 "'jushiwushuang_draw_history_v2'," +
@@ -123,8 +183,8 @@ public class MainActivity extends AppCompatActivity {
                 "var oldValue = localStorage.getItem(key);" +
                 "var newValue = state[key];" +
 
-                "if (oldValue !== newValue) {" +
-                "localStorage.setItem(key,newValue);" +
+                "if (newValue !== null && newValue !== undefined && oldValue !== newValue) {" +
+                "localStorage.setItem(key,String(newValue));" +
                 "changed = true;" +
                 "}" +
 
@@ -145,6 +205,8 @@ public class MainActivity extends AppCompatActivity {
             if (webView == null) {
                 return;
             }
+
+            Log.d(TAG, "后台数据恢复结果：" + value);
 
             if ("\"reload\"".equals(value)) {
                 webView.reload();
@@ -288,6 +350,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onDestroy() {
 
         if (webView != null) {
+            webView.stopLoading();
             webView.destroy();
             webView = null;
         }
