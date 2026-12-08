@@ -49,6 +49,8 @@ button:disabled{opacity:.55}
 .step.hit strong{color:#62ed9d}
 .step.miss strong{color:#ff737b}
 .result{margin-top:15px;text-align:center;padding:13px 5px;border-radius:9px;background:#1b2a43;color:#aab9d1;font-weight:bold;font-size:17px}
+.result.win{color:#66f0a0;background:#123526}
+.result.lose{color:#ff7a83;background:#3a2029}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0 15px}
 .stat-box{min-width:0;border-radius:9px;background:#1a2942;padding:11px 2px;text-align:center}
 .stat-box small{display:block;color:#a3b2ca;font-size:11px;margin-bottom:7px}
@@ -56,76 +58,49 @@ button:disabled{opacity:.55}
 .win-text{color:#65efa0}
 .lose-text{color:#ff737b}
 .rate-text{color:#f5d58a}
-
-/* 表格全部固定在手机宽度内 */
 .table-wrap{width:100%;max-width:100%;overflow:hidden}
 table{width:100%;max-width:100%;border-collapse:collapse;table-layout:fixed;font-size:11px}
 th,td{padding:8px 2px;text-align:center;border-bottom:1px solid #293954;overflow:hidden}
 th{color:#e6ca83;font-weight:normal}
 td{color:#c4d0e4;word-break:break-word}
-
-/* 开奖记录：左边期号日期时间，右边十个号码一排 */
 .draw-table th:first-child,.draw-table td:first-child{width:25%}
 .draw-table th:last-child,.draw-table td:last-child{width:75%}
 .draw-info{font-size:10px;line-height:1.65;color:#b9c7dc;text-align:center;white-space:normal}
 .draw-info .issue{font-size:11px;color:#dce7fa}
-.draw-info .date{font-size:10px}
-.draw-info .time{font-size:10px}
 .draw-balls{width:100%;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px;align-items:center}
 .draw-balls span{min-width:0;width:100%;height:24px;display:flex;align-items:center;justify-content:center;border-radius:2px;font-size:10px;font-weight:bold;color:white}
 
-/* 计划历史：固定七码必须保持同一排 */
-.plan-table th:nth-child(1){width:16%}
+/* 计划历史记录 */
+.plan-table th:nth-child(1){width:27%}
 .plan-table th:nth-child(2){width:11%}
-.plan-table th:nth-child(3){width:41%}
-.plan-table th:nth-child(4){width:12%}
-.plan-table th:nth-child(5){width:20%}
+.plan-table th:nth-child(3){width:35%}
+.plan-table th:nth-child(4){width:11%}
+.plan-table th:nth-child(5){width:16%}
 .plan-table td{font-size:10px;padding:9px 1px;white-space:nowrap}
-.plan-codes-small{
- display:flex;
- flex-wrap:nowrap;
- justify-content:center;
- align-items:center;
- gap:2px;
- width:100%;
- white-space:nowrap;
-}
-.plan-codes-small span{
- flex:1 1 0;
- min-width:0;
- max-width:20px;
- height:22px;
- display:flex;
- align-items:center;
- justify-content:center;
- border-radius:2px;
- font-size:11px;
- color:white;
- font-weight:bold;
-}
+.plan-issues{font-size:10px;line-height:1.65;color:#c4d0e4;white-space:normal;overflow-wrap:anywhere}
+.plan-codes-small{display:flex;flex-wrap:nowrap;justify-content:center;align-items:center;gap:2px;width:100%;white-space:nowrap}
+.plan-codes-small span{flex:1 1 0;min-width:0;max-width:20px;height:22px;display:flex;align-items:center;justify-content:center;border-radius:2px;font-size:11px;color:white;font-weight:bold}
 .green{color:#66eda0!important;font-weight:bold}
 .red{color:#ff737b!important;font-weight:bold}
 .empty{text-align:center;color:#8292ad;padding:20px 5px;font-size:12px}
 .notice{color:#8d9db8;font-size:11px;line-height:1.7;margin-top:10px}
 .footer{text-align:center;color:#65748d;font-size:11px;padding:12px 0 25px}
-
 @media(max-width:380px){
  .container{padding:7px}
  .card{padding:10px}
  .numbers{gap:2px}
  .ball{height:26px;font-size:11px}
- .draw-table th:first-child,.draw-table td:first-child{width:25%}
- .draw-table th:last-child,.draw-table td:last-child{width:75%}
  .draw-balls{gap:1px}
  .draw-balls span{height:21px;font-size:9px}
- .plan-table th:nth-child(1){width:15%}
+ .plan-table th:nth-child(1){width:27%}
  .plan-table th:nth-child(2){width:10%}
- .plan-table th:nth-child(3){width:43%}
- .plan-table th:nth-child(4){width:12%}
- .plan-table th:nth-child(5){width:20%}
+ .plan-table th:nth-child(3){width:36%}
+ .plan-table th:nth-child(4){width:11%}
+ .plan-table th:nth-child(5){width:16%}
  .plan-codes-small{gap:1px}
  .plan-codes-small span{height:19px;font-size:9px}
  .plan-table td{font-size:9px}
+ .plan-issues{font-size:9px}
  .stats strong{font-size:19px}
  .countdown-time{font-size:27px}
 }
@@ -147,17 +122,14 @@ td{color:#c4d0e4;word-break:break-word}
  </div>
  <div class="draw-issue" id="latestIssue">最新开奖：读取中...</div>
  <div class="draw-time" id="latestTime">开奖时间：--</div>
-
  <div class="countdown-box">
   <div class="countdown-label">距离下期开奖</div>
   <div class="countdown-time" id="countdown">--:--:--</div>
   <div class="countdown-next" id="nextIssue">下一期期号：等待读取</div>
  </div>
-
  <div class="numbers" id="latestNumbers">
   <div class="empty">正在读取开奖数据</div>
  </div>
-
  <div class="update-row">
   <button id="updateBtn" onclick="refreshData(true)">立即更新</button>
   <div class="update-note">
@@ -170,7 +142,7 @@ td{color:#c4d0e4;word-break:break-word}
 <div class="card">
  <div class="card-title">当前执行计划</div>
  <div class="status-line">
-  <span>计划编号</span>
+  <span>计划编号（开奖期数）</span>
   <span id="planId">--</span>
  </div>
  <div class="plan-position" id="planPosition">等待生成计划</div>
@@ -189,9 +161,7 @@ td{color:#c4d0e4;word-break:break-word}
  <div class="card-title">最近15期开奖</div>
  <div class="table-wrap">
   <table class="draw-table">
-   <thead>
-    <tr><th>期号 / 日期 / 时间</th><th>十个开奖号码</th></tr>
-   </thead>
+   <thead><tr><th>期号 / 日期 / 时间</th><th>十个开奖号码</th></tr></thead>
    <tbody id="drawHistory">
     <tr><td colspan="2" class="empty">等待读取开奖数据</td></tr>
    </tbody>
@@ -202,27 +172,16 @@ td{color:#c4d0e4;word-break:break-word}
 <div class="card">
  <div class="card-title">计划历史记录（最近100轮）</div>
  <div class="stats">
-  <div class="stat-box">
-   <small>收米次数</small>
-   <strong class="win-text" id="winCount">0</strong>
-  </div>
-  <div class="stat-box">
-   <small>挂的次数</small>
-   <strong class="lose-text" id="loseCount">0</strong>
-  </div>
-  <div class="stat-box">
-   <small>收米百分比</small>
-   <strong class="rate-text" id="winRate">0%</strong>
-  </div>
+  <div class="stat-box"><small>收米次数</small><strong class="win-text" id="winCount">0</strong></div>
+  <div class="stat-box"><small>挂的次数</small><strong class="lose-text" id="loseCount">0</strong></div>
+  <div class="stat-box"><small>收米百分比</small><strong class="rate-text" id="winRate">0%</strong></div>
  </div>
-
  <div class="notice" id="statsDescription">统计最近100轮已完成计划</div>
-
  <div class="table-wrap">
   <table class="plan-table">
    <thead>
     <tr>
-     <th>编号</th>
+     <th>开奖期数</th>
      <th>位置</th>
      <th>固定7码</th>
      <th>期数</th>
@@ -270,6 +229,25 @@ function issueNumber(issue){
  return Number.isFinite(n)?n:0;
 }
 
+/* 期号加一，保留原来的位数 */
+function nextIssueNumber(issue,step=1){
+ const value=String(issue||"").trim();
+ if(!/^\d+$/.test(value))return value;
+ try{
+  return (BigInt(value)+BigInt(step)).toString().padStart(value.length,"0");
+ }catch(e){
+  return String(Number(value)+step);
+ }
+}
+
+function planEndIssue(plan){
+ return nextIssueNumber(plan.startIssue,2);
+}
+
+function planRange(plan){
+ return plan.startIssue+"-"+planEndIssue(plan);
+}
+
 function makeCodes(){
  const arr=[1,2,3,4,5,6,7,8,9,10];
  for(let i=arr.length-1;i>0;i--){
@@ -279,18 +257,22 @@ function makeCodes(){
  return arr.slice(0,7).sort((a,b)=>a-b);
 }
 
+/* 新计划从当前最新开奖的下一期开始 */
 function createPlan(baseIssue){
+ const firstIssue=nextIssueNumber(baseIssue,1);
+
  currentPlan={
   id:Date.now(),
   position:Math.floor(Math.random()*10)+1,
   codes:makeCodes(),
-  startIssue:String(baseIssue),
+  startIssue:firstIssue,
   lastSettledIssue:String(baseIssue),
   count:0,
   results:[],
   status:"进行中",
   createdAt:new Date().toLocaleString()
  };
+
  saveAll();
  renderPlan();
 }
@@ -318,9 +300,7 @@ function renderNumbers(numbers){
 function splitDateTime(value){
  const str=String(value||"--");
  const match=str.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})/);
- if(match){
-  return {date:match[1],time:match[2]};
- }
+ if(match)return {date:match[1],time:match[2]};
  return {date:str,time:""};
 }
 
@@ -353,8 +333,7 @@ function renderDrawHistory(){
 function renderPlan(){
  if(!currentPlan)return;
 
- document.getElementById("planId").textContent=
-  String(currentPlan.id).slice(-8);
+ document.getElementById("planId").textContent=planRange(currentPlan);
 
  document.getElementById("planPosition").textContent=
   "指定位置：第"+currentPlan.position+"名";
@@ -366,8 +345,7 @@ function renderPlan(){
 
  document.getElementById("progress").innerHTML=[0,1,2].map(i=>{
   const item=currentPlan.results[i];
-  let cls="pending";
-  let label="待开奖";
+  let cls="pending",label="待开奖";
 
   if(item){
    cls=item.hit?"hit":"miss";
@@ -382,8 +360,7 @@ function renderPlan(){
 
  const result=document.getElementById("currentResult");
  result.className="result";
- result.textContent=
-  "进行中 · 已结算 "+currentPlan.count+"/3 期";
+ result.textContent="进行中 · 已结算 "+currentPlan.count+"/3 期";
 }
 
 function renderStats(){
@@ -391,21 +368,14 @@ function renderStats(){
   item=>item.result==="收米"||item.result==="挂"
  );
 
- const wins=completed.filter(
-  item=>item.result==="收米"
- ).length;
-
- const losses=completed.filter(
-  item=>item.result==="挂"
- ).length;
-
+ const wins=completed.filter(item=>item.result==="收米").length;
+ const losses=completed.filter(item=>item.result==="挂").length;
  const total=completed.length;
  const rate=total?((wins/total)*100).toFixed(2):"0.00";
 
  document.getElementById("winCount").textContent=wins;
  document.getElementById("loseCount").textContent=losses;
  document.getElementById("winRate").textContent=rate+"%";
-
  document.getElementById("statsDescription").textContent=
   "最近"+total+"轮已完成计划 · 收米率 = 收米次数 ÷ 已完成轮数";
 }
@@ -422,12 +392,21 @@ function renderPlanHistory(){
  tbody.innerHTML=planRecords.slice(0,100).map(item=>{
   const cls=item.result==="收米"?"green":"red";
 
-  const codes=item.codes.map(n=>
+  const codes=(item.codes||[]).map(n=>
    '<span style="background:'+getColor(n)+'">'+n+'</span>'
   ).join("");
 
+  /* 只显示这一轮实际结算过的期号 */
+  const issues=(item.results||[]).map(r=>
+   escapeHTML(r.issue)
+  );
+
+  const issueHTML=issues.length
+   ?issues.join("<br>")
+   :escapeHTML(item.startIssue||"--");
+
   return "<tr>"+
-   "<td>"+escapeHTML(String(item.id).slice(-6))+"</td>"+
+   '<td><div class="plan-issues">'+issueHTML+"</div></td>"+
    "<td>"+item.position+"名</td>"+
    '<td><div class="plan-codes-small">'+codes+"</div></td>"+
    "<td>"+item.count+"/3</td>"+
@@ -445,9 +424,7 @@ function escapeHTML(value){
 }
 
 function addDrawHistory(draw){
- const exists=drawHistory.some(
-  item=>item.issue===draw.issue
- );
+ const exists=drawHistory.some(item=>item.issue===draw.issue);
 
  if(!exists){
   drawHistory.unshift({
@@ -483,7 +460,6 @@ function setCountdown(nextDrawTime,serverTime){
 
  const serverNow=server?server.getTime():Date.now();
  const remaining=next.getTime()-serverNow;
-
  countdownTarget=Date.now()+Math.max(0,remaining);
 }
 
@@ -495,10 +471,7 @@ function updateCountdown(){
   return;
  }
 
- const remain=Math.max(
-  0,Math.floor((countdownTarget-Date.now())/1000)
- );
-
+ const remain=Math.max(0,Math.floor((countdownTarget-Date.now())/1000));
  const hours=Math.floor(remain/3600);
  const minutes=Math.floor((remain%3600)/60);
  const seconds=remain%60;
@@ -523,10 +496,7 @@ function settleDraw(draw){
  if(currentIssue<=lastIssue)return;
  if(currentPlan.status!=="进行中")return;
 
- const actual=Number(
-  draw.numbers[currentPlan.position-1]
- );
-
+ const actual=Number(draw.numbers[currentPlan.position-1]);
  const hit=currentPlan.codes.includes(actual);
 
  currentPlan.count++;
@@ -553,9 +523,11 @@ function settleDraw(draw){
  renderPlan();
 }
 
+/* 完成后保存实际结算期号，再开启下一轮 */
 function finishPlan(result){
  const finished={
   id:currentPlan.id,
+  startIssue:currentPlan.startIssue,
   position:currentPlan.position,
   codes:currentPlan.codes,
   count:currentPlan.count,
@@ -579,7 +551,6 @@ async function refreshData(manual){
  if(polling)return;
 
  polling=true;
-
  const btn=document.getElementById("updateBtn");
 
  if(manual){
@@ -593,35 +564,23 @@ async function refreshData(manual){
    {method:"GET",cache:"no-store"}
   );
 
-  if(!response.ok){
-   throw new Error("数据接口请求失败："+response.status);
-  }
+  if(!response.ok)throw new Error("数据接口请求失败："+response.status);
 
   const data=await response.json();
-
-  if(data.success!==true){
-   throw new Error(data.message||data.error||"数据接口返回异常");
-  }
+  if(data.success!==true)throw new Error(data.message||data.error||"数据接口返回异常");
 
   const numbers=data.numbers;
-
   if(!Array.isArray(numbers)||numbers.length!==10){
    throw new Error("开奖号码格式不正确");
   }
 
   const cleanNumbers=numbers.map(Number);
-
-  if(cleanNumbers.some(
-   n=>!Number.isInteger(n)||n<1||n>10
-  )){
+  if(cleanNumbers.some(n=>!Number.isInteger(n)||n<1||n>10)){
    throw new Error("开奖号码内容异常");
   }
 
   const issue=String(data.issue||"");
-
-  if(!issue){
-   throw new Error("没有读取到开奖期号");
-  }
+  if(!issue)throw new Error("没有读取到开奖期号");
 
   const draw={
    issue:issue,
@@ -636,18 +595,12 @@ async function refreshData(manual){
 
   document.getElementById("connection").textContent="连接正常";
   document.getElementById("connection").style.color="#70e6a1";
-
-  document.getElementById("latestIssue").textContent=
-   "最新开奖期号："+draw.issue;
-
-  document.getElementById("latestTime").textContent=
-   "开奖时间："+draw.time;
-
+  document.getElementById("latestIssue").textContent="最新开奖期号："+draw.issue;
+  document.getElementById("latestTime").textContent="开奖时间："+draw.time;
   document.getElementById("nextIssue").textContent=
    "下一期期号："+(data.nextIssue||"等待读取");
 
   setCountdown(data.nextDrawTime,data.serverTime);
-
   renderNumbers(draw.numbers);
   addDrawHistory(draw);
 
@@ -663,10 +616,7 @@ async function refreshData(manual){
  }catch(error){
   document.getElementById("connection").textContent="读取失败";
   document.getElementById("connection").style.color="#ff737b";
-
-  document.getElementById("updateTime").textContent=
-   error.message||"更新失败";
-
+  document.getElementById("updateTime").textContent=error.message||"更新失败";
  }finally{
   polling=false;
   btn.disabled=false;
@@ -677,12 +627,9 @@ async function refreshData(manual){
 renderDrawHistory();
 renderPlanHistory();
 
-if(currentPlan){
- renderPlan();
-}
+if(currentPlan)renderPlan();
 
 refreshData(false);
-
 setInterval(()=>refreshData(false),30000);
 setInterval(updateCountdown,1000);
 </script>
