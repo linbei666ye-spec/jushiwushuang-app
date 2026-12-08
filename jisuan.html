@@ -1,0 +1,181 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080d19">
+<title>三期倍投计算器</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080d19;color:#edf3ff;font-family:Arial,"Microsoft YaHei",sans-serif}
+header{text-align:center;padding:25px 12px;background:#14223b;border-bottom:1px solid #344766}
+h1{font-size:23px;color:#f4d58c;margin:0}
+header p{font-size:12px;color:#9cacc5;margin:9px 0 0}
+main{max-width:560px;margin:auto;padding:12px}
+.card{background:#111c30;border:1px solid #2c3e5e;border-radius:13px;padding:16px;margin-bottom:13px}
+.title{font-size:16px;color:#f2d58f;font-weight:bold;margin-bottom:14px}
+label{display:block;font-size:13px;color:#b4c2d9;margin-bottom:8px}
+input{width:100%;padding:15px;background:#1b2a43;color:#fff;border:1px solid #536887;border-radius:9px;font-size:23px;outline:none}
+.unit{font-size:12px;color:#8fa1bd;margin-top:7px}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:15px}
+.info div{background:#1b2a43;padding:12px;border-radius:8px}
+.info small{display:block;color:#9eafc9;font-size:11px}
+.info strong{display:block;color:#f4d58c;font-size:19px;margin-top:7px}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px}
+th,td{padding:12px 3px;text-align:center;border-bottom:1px solid #2b3d59}
+th{color:#e9cd8c;font-weight:normal}
+td{color:#dce6f7}
+td strong{font-size:14px}
+.green{color:#66efa0!important}
+.yellow{color:#f5d58c!important}
+.summary{background:#1a2a44;border-radius:10px;padding:14px;margin-top:13px}
+.summary p{display:flex;justify-content:space-between;gap:8px;margin:10px 0;font-size:13px;color:#b8c6dc}
+.summary strong{color:#f4d58c;font-size:15px;text-align:right}
+.total{font-size:25px!important;color:#67efa1!important}
+.note{font-size:11px;line-height:1.8;color:#899bb7;margin-top:13px}
+button{width:100%;border:0;border-radius:9px;padding:14px;background:linear-gradient(135deg,#f0d184,#bd9143);font-size:15px;font-weight:bold;color:#241b0b;margin-top:13px}
+</style>
+</head>
+<body>
+<header>
+<h1>三期倍投计算器</h1>
+<p>七个号码 · 赔率9.94倍 · 自动计算三期金额</p>
+</header>
+
+<main>
+<div class="card">
+ <div class="title">第一期投入设置</div>
+ <label>第一期每个号码压多少钱？</label>
+ <input id="firstStake" type="number" min="0.01" step="0.01" value="5" oninput="calculate()">
+ <div class="unit">单位：元（7个号码每个号码投入相同）</div>
+ <div class="info">
+  <div><small>每期号码数量</small><strong>7个</strong></div>
+  <div><small>中奖返还赔率</small><strong>9.94倍</strong></div>
+ </div>
+ <button onclick="calculate()">立即计算</button>
+</div>
+
+<div class="card">
+ <div class="title">三期倍投计算结果</div>
+ <table>
+  <thead>
+   <tr>
+    <th>项目</th>
+    <th>第一期</th>
+    <th>第二期</th>
+    <th>第三期</th>
+   </tr>
+  </thead>
+  <tbody id="resultTable"></tbody>
+ </table>
+</div>
+
+<div class="card">
+ <div class="title">每一期命中后的盈利</div>
+ <div class="summary">
+  <p><span>第一期命中净盈利</span><strong id="profit1">--</strong></p>
+  <p><span>第二期命中净盈利</span><strong id="profit2">--</strong></p>
+  <p><span>第三期命中净盈利</span><strong id="profit3">--</strong></p>
+  <p><span>三期全部投入总额</span><strong class="total" id="totalCost">--</strong></p>
+ </div>
+ <div class="note">
+  计算说明：第二期和第三期以第一期命中的净盈利为目标，确保本期命中时扣除此前所有投入后，仍达到至少相同的盈利。金额按分向上取整。
+ </div>
+</div>
+
+<div class="card">
+ <div class="title">三种情况说明</div>
+ <div class="note">
+  第一期开中：只投入第一期金额，获得第一期盈利。<br>
+  第二期开中：收回第一期和第二期投入，并达到目标盈利。<br>
+  第三期开中：收回前三期累计投入，并达到目标盈利。<br>
+  三期全部不中：三期投入都可能亏损。倍投不能保证中奖或盈利。
+ </div>
+</div>
+</main>
+
+<script>
+const ODDS=9.94;
+const CODE_COUNT=7;
+
+function money(cents){
+ return "¥"+(cents/100).toFixed(2);
+}
+
+function ceilDiv(a,b){
+ return Math.ceil(a/b);
+}
+
+function calculate(){
+ const input=document.getElementById("firstStake");
+ const value=Number(input.value);
+
+ if(!Number.isFinite(value)||value<=0){
+  document.getElementById("resultTable").innerHTML=
+   '<tr><td colspan="4">请输入大于0的金额</td></tr>';
+  return;
+ }
+
+ // 将输入金额转换为整数分
+ const first=Math.round(value*100);
+
+ // 每一期7码总投入，单位为分
+ const cost1=first*CODE_COUNT;
+
+ // 第一期开中后的返还与净盈利
+ const payout1=Math.round(first*ODDS);
+ const targetProfit=payout1-cost1;
+
+ // 第二期：本期净盈利至少达到第一期盈利
+ // 每码净回收系数 = 9.94 - 7 = 2.94
+ const second=ceilDiv((cost1+targetProfit)*100,294);
+ const cost2=second*CODE_COUNT;
+ const payout2=Math.round(second*ODDS);
+ const profit2=payout2-cost1-cost2;
+
+ // 第三期：扣除前两期投入后，仍达到第一期目标盈利
+ const third=ceilDiv((cost1+cost2+targetProfit)*100,294);
+ const cost3=third*CODE_COUNT;
+ const payout3=Math.round(third*ODDS);
+ const profit3=payout3-cost1-cost2-cost3;
+
+ const total12=cost1+cost2;
+ const total123=total12+cost3;
+
+ document.getElementById("resultTable").innerHTML=
+  "<tr>"+
+  "<td>每码金额</td>"+
+  "<td><strong>"+money(first)+"</strong></td>"+
+  "<td><strong>"+money(second)+"</strong></td>"+
+  "<td><strong>"+money(third)+"</strong></td>"+
+  "</tr>"+
+  "<tr>"+
+  "<td>7码投入</td>"+
+  "<td>"+money(cost1)+"</td>"+
+  "<td>"+money(cost2)+"</td>"+
+  "<td>"+money(cost3)+"</td>"+
+  "</tr>"+
+  "<tr>"+
+  "<td>累计投入</td>"+
+  "<td>"+money(cost1)+"</td>"+
+  "<td>"+money(total12)+"</td>"+
+  "<td>"+money(total123)+"</td>"+
+  "</tr>"+
+  "<tr>"+
+  "<td>命中返还</td>"+
+  "<td>"+money(payout1)+"</td>"+
+  "<td>"+money(payout2)+"</td>"+
+  "<td>"+money(payout3)+"</td>"+
+  "</tr>";
+
+ document.getElementById("profit1").textContent=money(payout1-cost1);
+ document.getElementById("profit2").textContent=money(profit2);
+ document.getElementById("profit3").textContent=money(profit3);
+ document.getElementById("totalCost").textContent=money(total123);
+}
+
+calculate();
+</script>
+</body>
+</html>
