@@ -8,6 +8,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
+import android.webkit.ConsoleMessage;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -31,7 +32,7 @@ public class MainActivity extends AppCompatActivity {
 
     private static final String TAG = "Jushiwushuang";
 
-    // 必须是普通网址，不要加 Markdown 链接符号
+    // 必须使用普通网址
     private static final String PAGE_URL =
             "https://linbei666ye-spec.github.io/jushiwushuang-app/";
 
@@ -48,15 +49,11 @@ public class MainActivity extends AppCompatActivity {
     private boolean restoringBackgroundData = false;
     private boolean monitorStarted = false;
 
-    // 尝试优先使用 IPv4 网络栈
-    static {
-        System.setProperty("java.net.preferIPv4Stack", "true");
-        System.setProperty("java.net.preferIPv4Addresses", "true");
-    }
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        WebView.setWebContentsDebuggingEnabled(true);
 
         webView = new WebView(this);
         setContentView(webView);
@@ -73,7 +70,7 @@ public class MainActivity extends AppCompatActivity {
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
-        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
 
         if (Build.VERSION.SDK_INT >= 21) {
             settings.setMixedContentMode(
@@ -90,7 +87,18 @@ public class MainActivity extends AppCompatActivity {
                 "AndroidPlanBridge"
         );
 
-        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebChromeClient(new WebChromeClient() {
+
+            @Override
+            public boolean onConsoleMessage(ConsoleMessage message) {
+                Log.e(
+                        TAG,
+                        "网页控制台：" + message.message()
+                                + "，行号：" + message.lineNumber()
+                );
+                return true;
+            }
+        });
 
         webView.setWebViewClient(new WebViewClient() {
 
@@ -113,12 +121,14 @@ public class MainActivity extends AppCompatActivity {
             ) {
                 super.onReceivedError(view, request, error);
 
-                if (request.isForMainFrame()) {
-                    Log.e(
-                            TAG,
-                            "网页加载失败：" + error.getDescription()
-                    );
-                }
+                String failedUrl = request.getUrl().toString();
+
+                Log.e(
+                        TAG,
+                        "网页请求失败：" + failedUrl
+                                + "，错误：" + error.getDescription()
+                                + "，错误代码：" + error.getErrorCode()
+                );
             }
         });
 
