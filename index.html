@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -639,16 +638,30 @@ function finishPlan(result) {
   createPlan(baseIssue);
 }
 
-/* 修改重点：Android 和 Chrome 统一使用 fetch 读取 Worker */
-async function refreshData(manual) {
-  if (polling) return;
-  polling = true;
+/* Android 优先使用原生桥接读取；普通 Chrome 浏览器使用 fetch */
+async function requestCurrentData() {
+  let nativeError = "";
 
-  const btn = document.getElementById("updateBtn");
+  if (
+    window.AndroidPlanBridge &&
+    typeof window.AndroidPlanBridge.getCurrentData === "function"
+  ) {
+    try {
+      const raw = window.AndroidPlanBridge.getCurrentData();
+      const data = typeof raw === "string" ? JSON.parse(raw) : raw;
 
-  if (manual && btn) {
-    btn.disabled = true;
-    btn.textContent = "更新中...";
+      if (data && data.success === true) {
+        return data;
+      }
+
+      nativeError =
+        (data && (data.error || data.message)) ||
+        "安卓原生接口没有返回有效开奖数据";
+    } catch (error) {
+      nativeError = error && error.message
+        ? error.message
+        : "安卓原生接口读取失败";
+    }
   }
 
   try {
@@ -667,10 +680,40 @@ async function refreshData(manual) {
       throw new Error("数据接口请求失败：" + response.status);
     }
 
-    const data = await response.json();
+    return await response.json();
+  } catch (error) {
+    const webError = error && error.message
+      ? error.message
+      : "网页接口读取失败";
 
-    if (data.success !== true) {
-      throw new Error(data.error || data.message || "数据接口返回异常");
+    if (nativeError) {
+      throw new Error(
+        "安卓原生读取失败：" + nativeError + "；网页读取失败：" + webError
+      );
+    }
+
+    throw error;
+  }
+}
+
+async function refreshData(manual) {
+  if (polling) return;
+  polling = true;
+
+  const btn = document.getElementById("updateBtn");
+
+  if (manual && btn) {
+    btn.disabled = true;
+    btn.textContent = "更新中...";
+  }
+
+  try {
+    const data = await requestCurrentData();
+
+    if (!data || data.success !== true) {
+      throw new Error(
+        (data && (data.error || data.message)) || "数据接口返回异常"
+      );
     }
 
     const numbers = data.numbers;
@@ -735,7 +778,7 @@ async function refreshData(manual) {
     document.getElementById("connection").style.color = "#ff737b";
 
     document.getElementById("updateTime").textContent =
-      error.message || "更新失败";
+      error && error.message ? error.message : "更新失败";
 
   } finally {
     polling = false;
