@@ -49,7 +49,19 @@ public class MainActivity extends AppCompatActivity {
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
 
-        webView.setWebViewClient(new WebViewClient());
+        webView.addJavascriptInterface(
+                new PlanDataBridge(this),
+                "AndroidPlanBridge"
+        );
+
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                syncPlanDataToAndroid();
+            }
+        });
+
         webView.setWebChromeClient(new WebChromeClient());
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
 
@@ -61,6 +73,40 @@ public class MainActivity extends AppCompatActivity {
 
         requestNotificationPermission();
         startDrawMonitor();
+    }
+
+    private void syncPlanDataToAndroid() {
+
+        String javascript =
+                "(function() {" +
+                "var keys = [" +
+                "'jushiwushuang_draw_history_v2'," +
+                "'jushiwushuang_current_plan_v2'," +
+                "'jushiwushuang_plan_records_v2'" +
+                "];" +
+
+                "function sync(key) {" +
+                "try {" +
+                "var value = localStorage.getItem(key);" +
+                "if (value !== null && window.AndroidPlanBridge) {" +
+                "window.AndroidPlanBridge.saveItem(key, value);" +
+                "}" +
+                "} catch(e) {}" +
+                "}" +
+
+                "keys.forEach(sync);" +
+
+                "if (!window.__androidPlanSyncInstalled) {" +
+                "window.__androidPlanSyncInstalled = true;" +
+                "var originalSet = localStorage.setItem;" +
+                "localStorage.setItem = function(key, value) {" +
+                "originalSet.call(this, key, value);" +
+                "if (keys.indexOf(key) !== -1) sync(key);" +
+                "};" +
+                "}" +
+                "})();";
+
+        webView.evaluateJavascript(javascript, null);
     }
 
     private void requestNotificationPermission() {
