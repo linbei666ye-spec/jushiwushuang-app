@@ -622,28 +622,53 @@ async function refreshData(manual){
  polling=true;
 
  const btn=document.getElementById("updateBtn");
- if(manual){
+ if(manual && btn){
   btn.disabled=true;
   btn.textContent="更新中...";
  }
 
  try{
-  const response=await fetch(
-   API+"/api?type=current&_="+Date.now(),
-   {method:"GET",cache:"no-store"}
-  );
+  let data;
 
-  if(!response.ok)throw new Error("数据接口请求失败："+response.status);
+  // Android App 使用原生接口
+  if(
+   window.AndroidPlanBridge &&
+   typeof window.AndroidPlanBridge.getCurrentData==="function"
+  ){
+   const raw=window.AndroidPlanBridge.getCurrentData();
 
-  const data=await response.json();
-  if(data.success!==true)throw new Error(data.message||data.error||"数据接口返回异常");
+   if(!raw){
+    throw new Error("Android原生接口没有返回数据");
+   }
+
+   data=JSON.parse(raw);
+
+  }else{
+   // Chrome 浏览器继续使用网络接口
+   const response=await fetch(
+    API+"/api?type=current&_="+Date.now(),
+    {method:"GET",cache:"no-store"}
+   );
+
+   if(!response.ok){
+    throw new Error("数据接口请求失败："+response.status);
+   }
+
+   data=await response.json();
+  }
+
+  if(data.success!==true){
+   throw new Error(data.message||data.error||"数据接口返回异常");
+  }
 
   const numbers=data.numbers;
+
   if(!Array.isArray(numbers)||numbers.length!==10){
    throw new Error("开奖号码格式不正确");
   }
 
   const cleanNumbers=numbers.map(Number);
+
   if(cleanNumbers.some(n=>!Number.isInteger(n)||n<1||n>10)){
    throw new Error("开奖号码内容异常");
   }
@@ -664,8 +689,13 @@ async function refreshData(manual){
 
   document.getElementById("connection").textContent="连接正常";
   document.getElementById("connection").style.color="#70e6a1";
-  document.getElementById("latestIssue").textContent="最新开奖期号："+draw.issue;
-  document.getElementById("latestTime").textContent="开奖时间："+draw.time;
+
+  document.getElementById("latestIssue").textContent=
+   "最新开奖期号："+draw.issue;
+
+  document.getElementById("latestTime").textContent=
+   "开奖时间："+draw.time;
+
   document.getElementById("nextIssue").textContent=
    "下一期期号："+(data.nextIssue||"等待读取");
 
@@ -685,13 +715,20 @@ async function refreshData(manual){
  }catch(error){
   document.getElementById("connection").textContent="读取失败";
   document.getElementById("connection").style.color="#ff737b";
-  document.getElementById("updateTime").textContent=error.message||"更新失败";
+
+  document.getElementById("updateTime").textContent=
+   error.message||"更新失败";
+
  }finally{
   polling=false;
-  btn.disabled=false;
-  btn.textContent="立即更新";
+
+  if(btn){
+   btn.disabled=false;
+   btn.textContent="立即更新";
+  }
  }
 }
+
 
 /* 三期倍投计算器 */
 
