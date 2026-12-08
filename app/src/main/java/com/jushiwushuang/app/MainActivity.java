@@ -58,13 +58,14 @@ public class MainActivity extends AppCompatActivity {
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
-            public void onPageFinished(WebView view, String url) {
-                super.onPageFinished(view, url);
+public void onPageFinished(WebView view, String url) {
+    super.onPageFinished(view, url);
 
-                if (!restoreBackgroundData()) {
-                    syncPlanDataToAndroid();
-                }
-            }
+    if (!restoreBackgroundData()) {
+        syncPlanDataToAndroid();
+        startDrawMonitorOnce();
+    }
+}
         });
 
         webView.setWebChromeClient(new WebChromeClient());
