@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -24,11 +25,7 @@ header p{margin:8px 0 0;color:#9eacc6;font-size:12px}
 .countdown-next{font-size:11px;color:#91a2bd}
 .numbers{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;margin-top:15px}
 .ball{width:100%;height:29px;min-width:0;display:flex;align-items:center;justify-content:center;border-radius:3px;font-size:13px;font-weight:bold;color:white}
-.num-1{background:#e5d900}.num-2{background:#078ecb}
-.num-3{background:#494949}.num-4{background:#f27b00}
-.num-5{background:#20c9c9}.num-6{background:#5835ec}
-.num-7{background:#bfc1c3}.num-8{background:#f02c12}
-.num-9{background:#810900}.num-10{background:#08b51a}
+.num-1{background:#e5d900}.num-2{background:#078ecb}.num-3{background:#494949}.num-4{background:#f27b00}.num-5{background:#20c9c9}.num-6{background:#5835ec}.num-7{background:#bfc1c3}.num-8{background:#f02c12}.num-9{background:#810900}.num-10{background:#08b51a}
 .update-row{display:flex;align-items:center;gap:10px;margin-top:15px}
 button{border:0;border-radius:9px;padding:12px 17px;background:linear-gradient(135deg,#e9c36d,#b98a39);color:#201708;font-weight:bold;font-size:14px;cursor:pointer}
 button:disabled{opacity:.55}
@@ -96,14 +93,12 @@ td{color:#c4d0e4;word-break:break-word}
 .calc-table td{font-size:12px}
 .calc-reset{width:100%;margin-top:10px;background:#293a55;color:#dce7fa}
 @media(max-width:380px){
-.container{padding:7px}.card{padding:10px}
-.numbers{gap:2px}.ball{height:26px;font-size:11px}
-.draw-balls{gap:1px}.draw-balls span{height:21px;font-size:9px}
-.plan-table th:nth-child(1){width:27%}
-.plan-table th:nth-child(2){width:10%}
-.plan-table th:nth-child(3){width:36%}
-.plan-table th:nth-child(4){width:11%}
-.plan-table th:nth-child(5){width:16%}
+.container{padding:7px}
+.card{padding:10px}
+.numbers{gap:2px}
+.ball{height:26px;font-size:11px}
+.draw-balls{gap:1px}
+.draw-balls span{height:21px;font-size:9px}
 .plan-codes-small{gap:1px}
 .plan-codes-small span{height:19px;font-size:9px}
 .plan-table td{font-size:9px}
@@ -169,7 +164,9 @@ td{color:#c4d0e4;word-break:break-word}
 <div class="card-title">最近15期开奖</div>
 <div class="table-wrap">
 <table class="draw-table">
-<thead><tr><th>期号 / 日期 / 时间</th><th>十个开奖号码</th></tr></thead>
+<thead>
+<tr><th>期号 / 日期 / 时间</th><th>十个开奖号码</th></tr>
+</thead>
 <tbody id="drawHistory">
 <tr><td colspan="2" class="empty">等待读取开奖数据</td></tr>
 </tbody>
@@ -264,7 +261,7 @@ td{color:#c4d0e4;word-break:break-word}
 </div>
 
 <script>
-const API = "https://jushiwushuang-api.lin-bei666ye.workers.dev";
+const API = "https://jushiwushuang-api.lin-bei666ye.workers.dev/api";
 
 const DRAW_KEY = "jushiwushuang_draw_history_v2";
 const PLAN_KEY = "jushiwushuang_current_plan_v2";
@@ -298,7 +295,7 @@ function loadJSON(key, fallback) {
 function saveAll() {
   localStorage.setItem(DRAW_KEY, JSON.stringify(drawHistory));
   localStorage.setItem(PLAN_KEY, JSON.stringify(currentPlan));
-  localStorage.setItem(RECORD_KEY, JSON.stringify(planRecords));
+  localStorage.setItem(RECORD_KEY, JSON.stringify(planRecords.slice(0, 100)));
 }
 
 function issueNumber(issue) {
@@ -325,6 +322,7 @@ function planRange(plan) {
   return plan.startIssue + "-" + planEndIssue(plan);
 }
 
+/* 随机生成7个不重复号码 */
 function makeCodes() {
   const arr = [1,2,3,4,5,6,7,8,9,10];
 
@@ -336,14 +334,13 @@ function makeCodes() {
   return arr.slice(0, 7).sort((a, b) => a - b);
 }
 
+/* 随机生成位置和新计划 */
 function createPlan(baseIssue) {
-  const firstIssue = nextIssueNumber(baseIssue, 1);
-
   currentPlan = {
     id: Date.now(),
     position: Math.floor(Math.random() * 10) + 1,
     codes: makeCodes(),
-    startIssue: firstIssue,
+    startIssue: nextIssueNumber(baseIssue, 1),
     lastSettledIssue: String(baseIssue),
     count: 0,
     results: [],
@@ -382,16 +379,10 @@ function splitDateTime(value) {
   const match = str.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})/);
 
   if (match) {
-    return {
-      date: match[1],
-      time: match[2]
-    };
+    return {date: match[1], time: match[2]};
   }
 
-  return {
-    date: str,
-    time: ""
-  };
+  return {date: str, time: ""};
 }
 
 function renderDrawHistory() {
@@ -408,8 +399,8 @@ function renderDrawHistory() {
     return "<tr>" +
       '<td><div class="draw-info">' +
       '<div class="issue">' + escapeHTML(item.issue) + '</div>' +
-      '<div class="date">' + escapeHTML(dt.date) + '</div>' +
-      '<div class="time">' + escapeHTML(dt.time) + '</div>' +
+      '<div>' + escapeHTML(dt.date) + '</div>' +
+      '<div>' + escapeHTML(dt.time) + '</div>' +
       '</div></td>' +
       '<td><div class="draw-balls">' +
       item.numbers.map(n =>
@@ -513,19 +504,20 @@ function escapeHTML(value) {
 }
 
 function addDrawHistory(draw) {
-  const exists = drawHistory.some(item => item.issue === draw.issue);
+  const idx = drawHistory.findIndex(item => String(item.issue) === String(draw.issue));
 
-  if (!exists) {
-    drawHistory.unshift({
-      issue: draw.issue,
-      time: draw.time,
-      numbers: draw.numbers
-    });
-
-    drawHistory = drawHistory.slice(0, 15);
-    localStorage.setItem(DRAW_KEY, JSON.stringify(drawHistory));
+  if (idx >= 0) {
+    drawHistory.splice(idx, 1);
   }
 
+  drawHistory.unshift({
+    issue: String(draw.issue),
+    time: String(draw.time || "--"),
+    numbers: draw.numbers.slice()
+  });
+
+  drawHistory = drawHistory.slice(0, 15);
+  localStorage.setItem(DRAW_KEY, JSON.stringify(drawHistory));
   renderDrawHistory();
 }
 
@@ -576,6 +568,30 @@ function updateCountdown() {
   box.style.color = remain === 0 ? "#ffcc75" : "#ffffff";
 }
 
+function finishPlan(result) {
+  const finished = {
+    id: currentPlan.id,
+    startIssue: currentPlan.startIssue,
+    position: currentPlan.position,
+    codes: currentPlan.codes,
+    count: currentPlan.count,
+    result: result,
+    results: currentPlan.results,
+    createdAt: currentPlan.createdAt,
+    finishedAt: new Date().toLocaleString()
+  };
+
+  planRecords.unshift(finished);
+  planRecords = planRecords.slice(0, 100);
+
+  const baseIssue = currentPlan.lastSettledIssue;
+
+  saveAll();
+  renderPlanHistory();
+  createPlan(baseIssue);
+}
+
+/* 单期结算：只结算计划指定的期号 */
 function settleDraw(draw) {
   if (!currentPlan) {
     createPlan(draw.issue);
@@ -587,6 +603,11 @@ function settleDraw(draw) {
 
   if (currentIssue <= lastIssue) return;
   if (currentPlan.status !== "进行中") return;
+
+  const expectedIssue = issueNumber(currentPlan.startIssue) + currentPlan.count;
+
+  // 如果历史数据中缺少计划应结算的期号，不跳过中间期数乱结算。
+  if (currentIssue !== expectedIssue) return;
 
   const actual = Number(draw.numbers[currentPlan.position - 1]);
   const hit = currentPlan.codes.includes(actual);
@@ -615,30 +636,47 @@ function settleDraw(draw) {
   renderPlan();
 }
 
-function finishPlan(result) {
-  const finished = {
-    id: currentPlan.id,
-    startIssue: currentPlan.startIssue,
-    position: currentPlan.position,
-    codes: currentPlan.codes,
-    count: currentPlan.count,
-    result: result,
-    results: currentPlan.results,
-    createdAt: currentPlan.createdAt,
-    finishedAt: new Date().toLocaleString()
+/* 检查开奖数据格式 */
+function normalizeDraw(item) {
+  if (!item || item.issue === undefined || !Array.isArray(item.numbers)) {
+    return null;
+  }
+
+  const nums = item.numbers.map(Number);
+
+  if (
+    nums.length !== 10 ||
+    nums.some(n => !Number.isInteger(n) || n < 1 || n > 10) ||
+    new Set(nums).size !== 10
+  ) {
+    return null;
+  }
+
+  return {
+    issue: String(item.issue),
+    time: String(item.time || "--"),
+    numbers: nums
   };
-
-  planRecords.unshift(finished);
-  planRecords = planRecords.slice(0, 100);
-
-  const baseIssue = currentPlan.lastSettledIssue;
-
-  saveAll();
-  renderPlanHistory();
-  createPlan(baseIssue);
 }
 
-/* Android 优先使用原生桥接读取；普通 Chrome 浏览器使用 fetch */
+async function fetchJSON(url) {
+  const response = await fetch(
+    url + (url.includes("?") ? "&" : "?") + "_=" + Date.now(),
+    {
+      method: "GET",
+      cache: "no-store",
+      headers: {"Accept": "application/json"}
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error("数据接口请求失败：" + response.status);
+  }
+
+  return await response.json();
+}
+
+/* 安卓原生接口优先，浏览器使用Worker接口 */
 async function requestCurrentData() {
   let nativeError = "";
 
@@ -665,22 +703,7 @@ async function requestCurrentData() {
   }
 
   try {
-    const response = await fetch(
-      API + "/api?type=current&_=" + Date.now(),
-      {
-        method: "GET",
-        cache: "no-store",
-        headers: {
-          "Accept": "application/json"
-        }
-      }
-    );
-
-    if (!response.ok) {
-      throw new Error("数据接口请求失败：" + response.status);
-    }
-
-    return await response.json();
+    return await fetchJSON(API + "?type=current");
   } catch (error) {
     const webError = error && error.message
       ? error.message
@@ -696,8 +719,58 @@ async function requestCurrentData() {
   }
 }
 
+/* 读取服务器最近100期 */
+async function requestHistoryData() {
+  const data = await fetchJSON(API + "?type=history");
+
+  if (!data || data.success !== true || !Array.isArray(data.draws)) {
+    throw new Error(
+      (data && (data.error || data.message)) || "历史接口返回格式异常"
+    );
+  }
+
+  return data.draws.map(normalizeDraw).filter(Boolean);
+}
+
+/* 合并历史与当前开奖，并按期号从旧到新排序 */
+function mergeDraws(history, current) {
+  const map = new Map();
+
+  history.forEach(draw => map.set(draw.issue, draw));
+
+  if (current) {
+    map.set(current.issue, current);
+  }
+
+  return Array.from(map.values()).sort(
+    (a, b) => issueNumber(a.issue) - issueNumber(b.issue)
+  );
+}
+
+/* 按顺序补结算遗漏开奖 */
+function processDrawBatch(draws) {
+  if (!draws.length) return;
+
+  // 没有旧计划时，以当前最新开奖为基准创建新计划，不追溯旧开奖。
+  if (!currentPlan) {
+    createPlan(draws[draws.length - 1].issue);
+    return;
+  }
+
+  const last = issueNumber(currentPlan.lastSettledIssue);
+
+  const pending = draws.filter(
+    draw => issueNumber(draw.issue) > last
+  );
+
+  pending.forEach(draw => {
+    settleDraw(draw);
+  });
+}
+
 async function refreshData(manual) {
   if (polling) return;
+
   polling = true;
 
   const btn = document.getElementById("updateBtn");
@@ -712,66 +785,70 @@ async function refreshData(manual) {
 
     if (!data || data.success !== true) {
       throw new Error(
-        (data && (data.error || data.message)) || "数据接口返回异常"
+        (data && (data.error || data.message)) || "当前开奖接口返回异常"
       );
     }
 
-    const numbers = data.numbers;
-
-    if (!Array.isArray(numbers) || numbers.length !== 10) {
-      throw new Error("开奖号码格式不正确");
+    if (String(data.lotCode || "10037") !== "10037") {
+      throw new Error("数据彩种不正确，不是极速赛车10037");
     }
 
-    const cleanNumbers = numbers.map(Number);
+    const current = normalizeDraw({
+      issue: data.issue,
+      time: data.time,
+      numbers: data.numbers
+    });
 
-    if (
-      cleanNumbers.some(n => !Number.isInteger(n) || n < 1 || n > 10) ||
-      new Set(cleanNumbers).size !== 10
-    ) {
-      throw new Error("开奖号码内容异常");
+    if (!current) {
+      throw new Error("当前开奖号码格式不正确");
     }
 
-    const issue = String(data.issue || "");
+    let history = [];
+    let historyError = "";
 
-    if (!issue) {
-      throw new Error("没有读取到开奖期号");
+    try {
+      history = await requestHistoryData();
+    } catch (error) {
+      historyError = error.message || "历史数据读取失败";
     }
 
-    const draw = {
-      issue: issue,
-      time: String(data.time || "--"),
-      numbers: cleanNumbers
-    };
+    const allDraws = mergeDraws(history, current);
 
-    const isNew = !latestDraw ||
-      issueNumber(draw.issue) > issueNumber(latestDraw.issue);
+    latestDraw = current;
 
-    latestDraw = draw;
+    document.getElementById("connection").textContent =
+      historyError ? "当前开奖正常 · 历史读取失败" : "连接正常 · 已读取" + history.length + "期";
 
-    document.getElementById("connection").textContent = "连接正常";
-    document.getElementById("connection").style.color = "#70e6a1";
+    document.getElementById("connection").style.color =
+      historyError ? "#f1c978" : "#70e6a1";
 
     document.getElementById("latestIssue").textContent =
-      "最新开奖期号：" + draw.issue;
+      "最新开奖期号：" + current.issue;
 
     document.getElementById("latestTime").textContent =
-      "开奖时间：" + draw.time;
+      "开奖时间：" + current.time;
 
     document.getElementById("nextIssue").textContent =
       "下一期期号：" + (data.nextIssue || "等待读取");
 
     setCountdown(data.nextDrawTime, data.serverTime);
-    renderNumbers(draw.numbers);
-    addDrawHistory(draw);
+    renderNumbers(current.numbers);
 
-    if (!currentPlan) {
-      createPlan(draw.issue);
-    } else if (isNew) {
-      settleDraw(draw);
-    }
+    // 按旧到新添加，最终页面显示最新15期在最上面。
+    const newestFirst = allDraws.slice().sort(
+      (a, b) => issueNumber(b.issue) - issueNumber(a.issue)
+    );
+
+    newestFirst.slice(0, 15).forEach(draw => {
+      addDrawHistory(draw);
+    });
+
+    // 计划结算按期号从旧到新执行。
+    processDrawBatch(allDraws);
 
     document.getElementById("updateTime").textContent =
-      "最近更新：" + new Date().toLocaleTimeString();
+      "最近更新：" + new Date().toLocaleTimeString() +
+      (historyError ? " · " + historyError : " · 历史读取" + history.length + "期");
 
   } catch (error) {
     document.getElementById("connection").textContent = "读取失败";
@@ -848,7 +925,8 @@ function calculatePlan() {
       每码投入：${money(stake2)} 元<br>
       七码总投入：${money(cost2)} 元<br>
       前两期累计投入：${money(cost1 + cost2)} 元<br>
-      第二期命中后的理论净盈利：<span class="calc-highlight">${money(profit)} 元</span>
+      第二期命中后的理论净盈利：
+      <span class="calc-highlight">${money(profit)} 元</span>
     </div>
   </div>
 
@@ -859,7 +937,8 @@ function calculatePlan() {
       每码投入：${money(stake3)} 元<br>
       七码总投入：${money(cost3)} 元<br>
       三期累计投入：${money(total3)} 元<br>
-      第三期命中后的理论净盈利：<span class="calc-highlight">${money(profit)} 元</span>
+      第三期命中后的理论净盈利：
+      <span class="calc-highlight">${money(profit)} 元</span>
     </div>
   </div>
 
@@ -880,7 +959,7 @@ function calculatePlan() {
   </div>
 
   <div class="calc-warning">
-    计算说明：按七码全部投注、仅一个号码中奖、中奖返还9.94倍（含本金）计算。金额按分显示，实际投注时应以平台可接受的投注单位为准。
+    计算说明：按七码全部投注、仅一个号码中奖、中奖返还9.94倍（含本金）计算。金额按分显示，实际投注单位以平台规则为准。
   </div>
   `;
 }
@@ -901,6 +980,7 @@ if (currentPlan) {
 }
 
 refreshData(false);
+
 setInterval(() => refreshData(false), 30000);
 setInterval(updateCountdown, 1000);
 
