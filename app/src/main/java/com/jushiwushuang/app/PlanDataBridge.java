@@ -19,6 +19,7 @@ public class PlanDataBridge {
     private static final String PREFS =
             "jushiwushuang_background";
 
+    // 必须是纯网址，不能带 Markdown 链接格式
     private static final String API_URL =
             "https://jushiwushuang-api.lin-bei666ye.workers.dev/api?type=current";
 
@@ -74,7 +75,7 @@ public class PlanDataBridge {
         }
     }
 
-    // Android 原生读取开奖数据，绕过 WebView 跨域限制
+    // Android 原生读取最新开奖数据
     @JavascriptInterface
     public String getCurrentData() {
 
@@ -90,6 +91,7 @@ public class PlanDataBridge {
             connection.setConnectTimeout(15000);
             connection.setReadTimeout(15000);
             connection.setUseCaches(false);
+            connection.setInstanceFollowRedirects(true);
 
             connection.setRequestProperty(
                     "Accept",
@@ -119,36 +121,43 @@ public class PlanDataBridge {
             if (stream == null) {
                 JSONObject error = new JSONObject();
                 error.put("success", false);
-                error.put("message", "服务器没有返回数据，HTTP " + status);
+                error.put(
+                        "message",
+                        "服务器没有返回数据，HTTP " + status
+                );
                 return error.toString();
             }
 
-            BufferedReader reader = new BufferedReader(
+            StringBuilder result = new StringBuilder();
+
+            try (BufferedReader reader = new BufferedReader(
                     new InputStreamReader(
                             stream,
                             StandardCharsets.UTF_8
                     )
-            );
+            )) {
+                String line;
 
-            StringBuilder result = new StringBuilder();
-            String line;
-
-            while ((line = reader.readLine()) != null) {
-                result.append(line);
+                while ((line = reader.readLine()) != null) {
+                    result.append(line);
+                }
             }
-
-            reader.close();
-            stream.close();
 
             if (status < 200 || status >= 300) {
                 JSONObject error = new JSONObject();
                 error.put("success", false);
-                error.put("message", "数据接口请求失败，HTTP " + status);
+                error.put(
+                        "message",
+                        "数据接口请求失败，HTTP " + status
+                );
                 error.put("detail", result.toString());
                 return error.toString();
             }
 
-            return result.toString();
+            // 检查返回内容是不是有效 JSON
+            JSONObject data = new JSONObject(result.toString());
+
+            return data.toString();
 
         } catch (Exception e) {
             JSONObject error = new JSONObject();
