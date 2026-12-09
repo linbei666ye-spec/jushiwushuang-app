@@ -271,6 +271,10 @@ let polling = false;
 let latestDraw = null;
 let countdownTarget = null;
 
+// 记录当前下一期期号，确保每一期倒计时归零后只自动刷新一次。
+let countdownCycleKey = "";
+let countdownRefreshTriggered = false;
+
 let drawHistory = loadJSON(DRAW_KEY, []);
 let currentPlan = loadJSON(PLAN_KEY, null);
 let planRecords = loadJSON(RECORD_KEY, []);
@@ -530,7 +534,14 @@ function parseServerDate(value) {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-function setCountdown(nextDrawTime, serverTime) {
+function setCountdown(nextDrawTime, serverTime, nextIssue) {
+  // 下一期期号变化时，允许新一期倒计时归零后再次自动刷新。
+  const cycleKey = String(nextIssue || nextDrawTime || "");
+  if (cycleKey !== countdownCycleKey) {
+    countdownCycleKey = cycleKey;
+    countdownRefreshTriggered = false;
+  }
+
   const next = parseServerDate(nextDrawTime);
   const server = parseServerDate(serverTime);
 
@@ -566,6 +577,13 @@ function updateCountdown() {
     String(seconds).padStart(2, "0");
 
   box.style.color = remain === 0 ? "#ffcc75" : "#ffffff";
+
+  // 倒计时归零后立即刷新一次；同一期只触发一次，避免每秒重复请求。
+  // 如果当前正在请求数据，则等下一秒再检查。
+  if (remain === 0 && !countdownRefreshTriggered && !polling) {
+    countdownRefreshTriggered = true;
+    refreshData(false);
+  }
 }
 
 function finishPlan(result) {
@@ -831,7 +849,7 @@ async function refreshData(manual) {
     document.getElementById("nextIssue").textContent =
       "下一期期号：" + (data.nextIssue || "等待读取");
 
-    setCountdown(data.nextDrawTime, data.serverTime);
+    setCountdown(data.nextDrawTime, data.serverTime, data.nextIssue);
     renderNumbers(current.numbers);
 
     // 按旧到新添加，最终页面显示最新15期在最上面。
