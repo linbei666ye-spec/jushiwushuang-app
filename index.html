@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -989,6 +988,84 @@ function resetCalculator() {
   calculatePlan();
 }
 
+/* 从Android后台读取最新计划、结算和历史记录 */
+function syncBackgroundHistory() {
+  if (!window.AndroidPlanBridge ||
+      typeof window.AndroidPlanBridge.getBackgroundState !== "function") {
+    return false;
+  }
+
+  try {
+    const raw = window.AndroidPlanBridge.getBackgroundState();
+    if (!raw) return false;
+
+    const state = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (!state || typeof state !== "object") return false;
+
+    let changed = false;
+
+    const drawValue = state[DRAW_KEY];
+    if (typeof drawValue === "string" && drawValue) {
+      const parsed = JSON.parse(drawValue);
+      if (Array.isArray(parsed)) {
+        const normalized = parsed
+          .filter(item => item && item.issue && Array.isArray(item.numbers))
+          .map(item => ({
+            issue: String(item.issue),
+            time: String(item.time || "--"),
+            numbers: item.numbers.map(Number)
+          }))
+          .filter(item => item.numbers.length === 10 &&
+            item.numbers.every(n => Number.isInteger(n) && n >= 1 && n <= 10))
+          .slice(0, 15);
+
+        if (JSON.stringify(drawHistory) !== JSON.stringify(normalized)) {
+          drawHistory = normalized;
+          localStorage.setItem(DRAW_KEY, JSON.stringify(drawHistory));
+          renderDrawHistory();
+          changed = true;
+        }
+      }
+    }
+
+    const planValue = state[PLAN_KEY];
+    if (typeof planValue === "string" && planValue) {
+      const parsed = JSON.parse(planValue);
+      if (parsed && typeof parsed === "object" &&
+          JSON.stringify(currentPlan) !== JSON.stringify(parsed)) {
+        currentPlan = parsed;
+        localStorage.setItem(PLAN_KEY, JSON.stringify(currentPlan));
+        renderPlan();
+        changed = true;
+      }
+    }
+
+    const recordsValue = state[RECORD_KEY];
+    if (typeof recordsValue === "string" && recordsValue) {
+      const parsed = JSON.parse(recordsValue);
+      if (Array.isArray(parsed)) {
+        const normalized = parsed.slice(0, 100);
+        if (JSON.stringify(planRecords) !== JSON.stringify(normalized)) {
+          planRecords = normalized;
+          localStorage.setItem(RECORD_KEY, JSON.stringify(planRecords));
+          renderPlanHistory();
+          changed = true;
+        }
+      }
+    }
+
+    if (changed) {
+      renderPlanHistory();
+      if (currentPlan) renderPlan();
+    }
+
+    return changed;
+  } catch (error) {
+    console.log("同步Android后台计划记录失败：", error);
+    return false;
+  }
+}
+
 /* 初始化 */
 renderDrawHistory();
 renderPlanHistory();
@@ -997,8 +1074,11 @@ if (currentPlan) {
   renderPlan();
 }
 
+// 页面打开时立即同步后台数据，之后每5秒同步一次。
+syncBackgroundHistory();
 refreshData(false);
 
+setInterval(syncBackgroundHistory, 5000);
 setInterval(() => refreshData(false), 30000);
 setInterval(updateCountdown, 1000);
 
