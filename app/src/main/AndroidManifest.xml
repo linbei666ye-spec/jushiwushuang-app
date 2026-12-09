@@ -1,3 +1,5 @@
+
+<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
@@ -12,7 +14,7 @@
         android:allowBackup="true"
         android:label="举世无双计划"
         android:icon="@drawable/ic_bugatti_photo"
-android:roundIcon="@drawable/ic_bugatti_photo"
+        android:roundIcon="@drawable/ic_bugatti_photo"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="true">
 
@@ -27,6 +29,11 @@ android:roundIcon="@drawable/ic_bugatti_photo"
             </intent-filter>
 
         </activity>
+
+        <service
+            android:name=".DrawMonitorService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
 
     </application>
 
