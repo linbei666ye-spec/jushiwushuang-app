@@ -11,8 +11,8 @@
     <application
         android:allowBackup="true"
         android:label="举世无双计划"
-        android:icon="@drawable/ic_bugatti"
-        android:roundIcon="@drawable/ic_bugatti"
+        android:icon="@drawable/ic_bugatti_photo"
+android:roundIcon="@drawable/ic_bugatti_photo"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="true">
 
