@@ -20,15 +20,7 @@ import android.webkit.WebViewClient;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
-import androidx.work.Constraints;
-import androidx.work.ExistingPeriodicWorkPolicy;
-import androidx.work.ExistingWorkPolicy;
-import androidx.work.NetworkType;
-import androidx.work.OneTimeWorkRequest;
-import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
-
-import java.util.concurrent.TimeUnit;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -39,9 +31,6 @@ public class MainActivity extends AppCompatActivity {
 
     private static final String WORK_NAME =
             "jushiwushuang_draw_monitor";
-
-    private static final String FIRST_WORK_NAME =
-            "jushiwushuang_first_check";
 
     private static final int NOTIFICATION_PERMISSION_CODE = 2001;
 
@@ -407,35 +396,16 @@ public class MainActivity extends AppCompatActivity {
 
         monitorStarted = true;
 
-        Constraints constraints = new Constraints.Builder()
-                .setRequiredNetworkType(NetworkType.CONNECTED)
-                .build();
+        WorkManager.getInstance(this).cancelUniqueWork(WORK_NAME);
 
-        OneTimeWorkRequest firstCheck =
-                new OneTimeWorkRequest.Builder(DrawMonitorWorker.class)
-                        .setConstraints(constraints)
-                        .build();
+        Intent serviceIntent =
+                new Intent(this, DrawMonitorService.class);
 
-        WorkManager.getInstance(this).enqueueUniqueWork(
-                FIRST_WORK_NAME,
-                ExistingWorkPolicy.KEEP,
-                firstCheck
-        );
-
-        PeriodicWorkRequest periodicCheck =
-                new PeriodicWorkRequest.Builder(
-                        DrawMonitorWorker.class,
-                        15,
-                        TimeUnit.MINUTES
-                )
-                        .setConstraints(constraints)
-                        .build();
-
-        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
-                WORK_NAME,
-                ExistingPeriodicWorkPolicy.KEEP,
-                periodicCheck
-        );
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(serviceIntent);
+        } else {
+            startService(serviceIntent);
+        }
     }
 
     @Override
