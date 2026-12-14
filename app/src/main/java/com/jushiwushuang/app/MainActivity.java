@@ -20,7 +20,6 @@ import android.webkit.WebViewClient;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
-import androidx.work.WorkManager;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -28,9 +27,6 @@ public class MainActivity extends AppCompatActivity {
 
     private static final String PAGE_URL =
             "https://linbei666ye-spec.github.io/jushiwushuang-app/";
-
-    private static final String WORK_NAME =
-            "jushiwushuang_draw_monitor";
 
     private static final int NOTIFICATION_PERMISSION_CODE = 2001;
 
@@ -187,6 +183,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showLoadError(int code, String description) {
+
         if (webView == null || errorPageShowing) {
             return;
         }
@@ -265,6 +262,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private boolean isAppPage(String url) {
+
         if (url == null) {
             return false;
         }
@@ -282,7 +280,12 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /**
+     * 合并网页和 Android 后台数据。
+     * 不再简单地用后台数据覆盖网页数据。
+     */
     private void restoreBackgroundData() {
+
         if (webView == null || restoringBackgroundData) {
             return;
         }
@@ -290,31 +293,152 @@ public class MainActivity extends AppCompatActivity {
         restoringBackgroundData = true;
 
         String javascript =
-                "(function() {" +
-                "try {" +
-                "if (!window.AndroidPlanBridge) return 'bridge_missing';" +
-                "var raw = window.AndroidPlanBridge.getBackgroundState();" +
-                "var state = JSON.parse(raw || '{}');" +
-                "var keys = [" +
+                "(function(){" +
+
+                "try{" +
+
+                "if(!window.AndroidPlanBridge){" +
+                "return 'bridge_missing';" +
+                "}" +
+
+                "var state=JSON.parse(" +
+                "window.AndroidPlanBridge.getBackgroundState()||'{}');" +
+
+                "var keys=[" +
                 "'jushiwushuang_draw_history_v2'," +
                 "'jushiwushuang_current_plan_v2'," +
                 "'jushiwushuang_plan_records_v2'" +
                 "];" +
-                "var changed = false;" +
-                "keys.forEach(function(key) {" +
-                "if (Object.prototype.hasOwnProperty.call(state,key)) {" +
-                "var oldValue = localStorage.getItem(key);" +
-                "var newValue = state[key];" +
-                "if (newValue !== null && newValue !== undefined && oldValue !== newValue) {" +
-                "localStorage.setItem(key,String(newValue));" +
-                "changed = true;" +
+
+                "function parse(value,fallback){" +
+                "try{" +
+                "if(value===null||value===undefined)return fallback;" +
+                "return JSON.parse(value);" +
+                "}catch(e){return fallback;}" +
                 "}" +
+
+                "function issueNumber(value){" +
+                "var n=Number(value||0);" +
+                "return isFinite(n)?n:0;" +
                 "}" +
+
+                "function getPlanProgress(plan){" +
+                "if(!plan)return 0;" +
+                "return issueNumber(plan.lastSettledIssue);" +
+                "}" +
+
+                "function mergeDraws(a,b){" +
+
+                "var all=[];" +
+                "if(Array.isArray(a))all=all.concat(a);" +
+                "if(Array.isArray(b))all=all.concat(b);" +
+
+                "var map={};" +
+
+                "all.forEach(function(item){" +
+                "if(!item||!item.issue)return;" +
+                "map[String(item.issue)]=item;" +
                 "});" +
-                "return changed ? 'reload' : 'same';" +
-                "} catch(e) {" +
-                "return 'error';" +
+
+                "return Object.keys(map).map(function(k){" +
+                "return map[k];" +
+                "}).sort(function(x,y){" +
+                "return issueNumber(y.issue)-issueNumber(x.issue);" +
+                "}).slice(0,15);" +
                 "}" +
+
+                "function recordId(item){" +
+                "if(item.id!==undefined)return String(item.id);" +
+                "return String(item.startIssue||'')+'_'+"
+                + "String(item.position||'')+'_'+"
+                + "String(item.createdAt||'');" +
+                "}" +
+
+                "function mergeRecords(a,b){" +
+
+                "var all=[];" +
+                "if(Array.isArray(a))all=all.concat(a);" +
+                "if(Array.isArray(b))all=all.concat(b);" +
+
+                "var map={};" +
+
+                "all.forEach(function(item){" +
+                "if(!item)return;" +
+                "map[recordId(item)]=item;" +
+                "});" +
+
+                "return Object.keys(map).map(function(k){" +
+                "return map[k];" +
+                "}).sort(function(x,y){" +
+                "return String(y.finishedAt||'').localeCompare(" +
+                "String(x.finishedAt||''));" +
+                "}).slice(0,100);" +
+                "}" +
+
+                "var localDraws=parse(localStorage.getItem(keys[0]),[]);" +
+                "var backDraws=parse(state[keys[0]],[]);" +
+
+                "var localPlan=parse(localStorage.getItem(keys[1]),null);" +
+                "var backPlan=parse(state[keys[1]],null);" +
+
+                "var localRecords=parse(localStorage.getItem(keys[2]),[]);" +
+                "var backRecords=parse(state[keys[2]],[]);" +
+
+                "var mergedDraws=mergeDraws(localDraws,backDraws);" +
+
+                "var mergedRecords=mergeRecords(localRecords,backRecords);" +
+
+                "var mergedPlan=localPlan;" +
+
+                "if(!localPlan){" +
+                "mergedPlan=backPlan;" +
+                "}else if(backPlan){" +
+
+                "var lp=getPlanProgress(localPlan);" +
+                "var bp=getPlanProgress(backPlan);" +
+
+                "if(bp>lp){" +
+                "mergedPlan=backPlan;" +
+                "}else if(bp===lp){" +
+
+                "var lc=issueNumber(localPlan.count);" +
+                "var bc=issueNumber(backPlan.count);" +
+
+                "if(bc>lc)mergedPlan=backPlan;" +
+
+                "}" +
+                "}" +
+
+                "var mergedValues=[" +
+                "JSON.stringify(mergedDraws)," +
+                "mergedPlan===null?null:JSON.stringify(mergedPlan)," +
+                "JSON.stringify(mergedRecords)" +
+                "];" +
+
+                "var changed=false;" +
+
+                "keys.forEach(function(key,index){" +
+
+                "var value=mergedValues[index];" +
+                "var oldValue=localStorage.getItem(key);" +
+
+                "if(value!==null&&oldValue!==value){" +
+                "localStorage.setItem(key,value);" +
+                "changed=true;" +
+                "}" +
+
+                "if(value!==null){" +
+                "window.AndroidPlanBridge.saveItem(key,value);" +
+                "}" +
+
+                "});" +
+
+                "return changed?'reload':'same';" +
+
+                "}catch(e){" +
+                "return 'error:'+String(e);" +
+                "}" +
+
                 "})();";
 
         webView.evaluateJavascript(javascript, value -> {
@@ -325,55 +449,20 @@ public class MainActivity extends AppCompatActivity {
                 return;
             }
 
-            Log.d(TAG, "后台数据恢复结果：" + value);
+            Log.d(TAG, "后台数据合并结果：" + value);
+
+            startDrawMonitorOnce();
 
             if ("\"reload\"".equals(value)) {
                 webView.reload();
-            } else {
-                syncPlanDataToAndroid();
-                startDrawMonitorOnce();
             }
         });
     }
 
-    private void syncPlanDataToAndroid() {
-        if (webView == null) {
-            return;
-        }
-
-        String javascript =
-                "(function() {" +
-                "var keys = [" +
-                "'jushiwushuang_draw_history_v2'," +
-                "'jushiwushuang_current_plan_v2'," +
-                "'jushiwushuang_plan_records_v2'" +
-                "];" +
-                "function sync(key) {" +
-                "try {" +
-                "var value = localStorage.getItem(key);" +
-                "if (value !== null && window.AndroidPlanBridge) {" +
-                "window.AndroidPlanBridge.saveItem(key,value);" +
-                "}" +
-                "} catch(e) {}" +
-                "}" +
-                "keys.forEach(sync);" +
-                "if (!window.__androidPlanSyncInstalled) {" +
-                "window.__androidPlanSyncInstalled = true;" +
-                "var originalSet = localStorage.setItem;" +
-                "localStorage.setItem = function(key,value) {" +
-                "originalSet.call(this,key,value);" +
-                "if (keys.indexOf(key) !== -1) {" +
-                "sync(key);" +
-                "}" +
-                "};" +
-                "}" +
-                "})();";
-
-        webView.evaluateJavascript(javascript, null);
-    }
-
     private void requestNotificationPermission() {
+
         if (Build.VERSION.SDK_INT >= 33) {
+
             if (checkSelfPermission(
                     Manifest.permission.POST_NOTIFICATIONS
             ) != PackageManager.PERMISSION_GRANTED) {
@@ -390,26 +479,36 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void startDrawMonitorOnce() {
+
         if (monitorStarted) {
             return;
         }
 
         monitorStarted = true;
 
-        WorkManager.getInstance(this).cancelUniqueWork(WORK_NAME);
-
         Intent serviceIntent =
                 new Intent(this, DrawMonitorService.class);
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            startForegroundService(serviceIntent);
-        } else {
-            startService(serviceIntent);
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(serviceIntent);
+            } else {
+                startService(serviceIntent);
+            }
+
+            Log.d(TAG, "后台开奖监控服务已请求启动");
+
+        } catch (Exception e) {
+
+            monitorStarted = false;
+
+            Log.e(TAG, "后台监控服务启动失败", e);
         }
     }
 
     @Override
     protected void onSaveInstanceState(Bundle outState) {
+
         if (webView != null) {
             webView.saveState(outState);
         }
@@ -419,6 +518,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public void onBackPressed() {
+
         if (webView != null && webView.canGoBack()) {
             webView.goBack();
         } else {
@@ -428,6 +528,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+
         if (webView != null) {
             webView.stopLoading();
             webView.destroy();
