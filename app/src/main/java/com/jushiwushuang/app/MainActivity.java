@@ -128,19 +128,13 @@ public class MainActivity extends AppCompatActivity {
                 if (Build.VERSION.SDK_INT >= 23
                         && request.isForMainFrame()) {
 
-                    String failedUrl = request.getUrl().toString();
                     String description =
                             error.getDescription().toString();
-                    int errorCode = error.getErrorCode();
 
-                    Log.e(
-                            TAG,
-                            "主网页加载失败：" + failedUrl
-                                    + "，错误：" + description
-                                    + "，错误代码：" + errorCode
+                    showLoadError(
+                            error.getErrorCode(),
+                            description
                     );
-
-                    showLoadError(errorCode, description);
                 }
             }
 
@@ -156,8 +150,6 @@ public class MainActivity extends AppCompatActivity {
                         && request.isForMainFrame()) {
 
                     int status = response.getStatusCode();
-
-                    Log.e(TAG, "网页HTTP错误：" + status);
 
                     showLoadError(
                             status,
@@ -223,9 +215,7 @@ public class MainActivity extends AppCompatActivity {
                 "<button class='second' onclick='openBrowser()'>用手机浏览器打开</button>" +
                 "</div>" +
                 "<script>" +
-                "function retryPage(){" +
-                "window.location.href='" + PAGE_URL + "';" +
-                "}" +
+                "function retryPage(){window.location.href='" + PAGE_URL + "';}" +
                 "function openBrowser(){" +
                 "if(window.AndroidPageActions){" +
                 "window.AndroidPageActions.openInBrowser();" +
@@ -280,10 +270,6 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    /**
-     * 合并网页和 Android 后台数据。
-     * 不再简单地用后台数据覆盖网页数据。
-     */
     private void restoreBackgroundData() {
 
         if (webView == null || restoringBackgroundData) {
@@ -294,12 +280,9 @@ public class MainActivity extends AppCompatActivity {
 
         String javascript =
                 "(function(){" +
-
                 "try{" +
 
-                "if(!window.AndroidPlanBridge){" +
-                "return 'bridge_missing';" +
-                "}" +
+                "if(!window.AndroidPlanBridge)return 'bridge_missing';" +
 
                 "var state=JSON.parse(" +
                 "window.AndroidPlanBridge.getBackgroundState()||'{}');" +
@@ -310,127 +293,80 @@ public class MainActivity extends AppCompatActivity {
                 "'jushiwushuang_plan_records_v2'" +
                 "];" +
 
-                "function parse(value,fallback){" +
-                "try{" +
-                "if(value===null||value===undefined)return fallback;" +
-                "return JSON.parse(value);" +
-                "}catch(e){return fallback;}" +
+                "function parse(v,f){" +
+                "try{return v==null?f:JSON.parse(v);}" +
+                "catch(e){return f;}" +
                 "}" +
 
-                "function issueNumber(value){" +
-                "var n=Number(value||0);" +
+                "function num(v){" +
+                "var n=Number(v||0);" +
                 "return isFinite(n)?n:0;" +
                 "}" +
 
-                "function getPlanProgress(plan){" +
-                "if(!plan)return 0;" +
-                "return issueNumber(plan.lastSettledIssue);" +
-                "}" +
-
                 "function mergeDraws(a,b){" +
-
-                "var all=[];" +
-                "if(Array.isArray(a))all=all.concat(a);" +
-                "if(Array.isArray(b))all=all.concat(b);" +
-
                 "var map={};" +
-
-                "all.forEach(function(item){" +
-                "if(!item||!item.issue)return;" +
-                "map[String(item.issue)]=item;" +
+                "(Array.isArray(a)?a:[]).concat(" +
+                "Array.isArray(b)?b:[]).forEach(function(x){" +
+                "if(x&&x.issue)map[String(x.issue)]=x;" +
                 "});" +
-
-                "return Object.keys(map).map(function(k){" +
-                "return map[k];" +
-                "}).sort(function(x,y){" +
-                "return issueNumber(y.issue)-issueNumber(x.issue);" +
-                "}).slice(0,15);" +
+                "return Object.keys(map).map(function(k){return map[k];})" +
+                ".sort(function(x,y){return num(y.issue)-num(x.issue);})" +
+                ".slice(0,15);" +
                 "}" +
 
-                "function recordId(item){" +
-                "if(item.id!==undefined)return String(item.id);" +
-                "return String(item.startIssue||'')+'_'+"
-                + "String(item.position||'')+'_'+"
-                + "String(item.createdAt||'');" +
+                "function recordKey(x){" +
+                "return String(x.id||" +
+                "(String(x.startIssue||'')+'_'+String(x.position||'')+'_'+String(x.createdAt||'')));" +
                 "}" +
 
                 "function mergeRecords(a,b){" +
-
-                "var all=[];" +
-                "if(Array.isArray(a))all=all.concat(a);" +
-                "if(Array.isArray(b))all=all.concat(b);" +
-
                 "var map={};" +
-
-                "all.forEach(function(item){" +
-                "if(!item)return;" +
-                "map[recordId(item)]=item;" +
+                "(Array.isArray(a)?a:[]).concat(" +
+                "Array.isArray(b)?b:[]).forEach(function(x){" +
+                "if(x)map[recordKey(x)]=x;" +
                 "});" +
-
-                "return Object.keys(map).map(function(k){" +
-                "return map[k];" +
-                "}).sort(function(x,y){" +
-                "return String(y.finishedAt||'').localeCompare(" +
-                "String(x.finishedAt||''));" +
+                "return Object.keys(map).map(function(k){return map[k];})" +
+                ".sort(function(x,y){" +
+                "return String(y.finishedAt||'').localeCompare(String(x.finishedAt||''));" +
                 "}).slice(0,100);" +
                 "}" +
 
-                "var localDraws=parse(localStorage.getItem(keys[0]),[]);" +
-                "var backDraws=parse(state[keys[0]],[]);" +
+                "var ld=parse(localStorage.getItem(keys[0]),[]);" +
+                "var bd=parse(state[keys[0]],[]);" +
+                "var lp=parse(localStorage.getItem(keys[1]),null);" +
+                "var bp=parse(state[keys[1]],null);" +
+                "var lr=parse(localStorage.getItem(keys[2]),[]);" +
+                "var br=parse(state[keys[2]],[]);" +
 
-                "var localPlan=parse(localStorage.getItem(keys[1]),null);" +
-                "var backPlan=parse(state[keys[1]],null);" +
+                "var draws=mergeDraws(ld,bd);" +
+                "var records=mergeRecords(lr,br);" +
+                "var plan=lp;" +
 
-                "var localRecords=parse(localStorage.getItem(keys[2]),[]);" +
-                "var backRecords=parse(state[keys[2]],[]);" +
-
-                "var mergedDraws=mergeDraws(localDraws,backDraws);" +
-
-                "var mergedRecords=mergeRecords(localRecords,backRecords);" +
-
-                "var mergedPlan=localPlan;" +
-
-                "if(!localPlan){" +
-                "mergedPlan=backPlan;" +
-                "}else if(backPlan){" +
-
-                "var lp=getPlanProgress(localPlan);" +
-                "var bp=getPlanProgress(backPlan);" +
-
-                "if(bp>lp){" +
-                "mergedPlan=backPlan;" +
-                "}else if(bp===lp){" +
-
-                "var lc=issueNumber(localPlan.count);" +
-                "var bc=issueNumber(backPlan.count);" +
-
-                "if(bc>lc)mergedPlan=backPlan;" +
-
-                "}" +
+                "if(!plan){" +
+                "plan=bp;" +
+                "}else if(bp){" +
+                "var a=num(lp.lastSettledIssue);" +
+                "var b=num(bp.lastSettledIssue);" +
+                "if(b>a||(b===a&&num(bp.count)>num(lp.count)))plan=bp;" +
                 "}" +
 
-                "var mergedValues=[" +
-                "JSON.stringify(mergedDraws)," +
-                "mergedPlan===null?null:JSON.stringify(mergedPlan)," +
-                "JSON.stringify(mergedRecords)" +
+                "var values=[" +
+                "JSON.stringify(draws)," +
+                "plan===null?null:JSON.stringify(plan)," +
+                "JSON.stringify(records)" +
                 "];" +
 
                 "var changed=false;" +
 
-                "keys.forEach(function(key,index){" +
-
-                "var value=mergedValues[index];" +
-                "var oldValue=localStorage.getItem(key);" +
-
-                "if(value!==null&&oldValue!==value){" +
-                "localStorage.setItem(key,value);" +
+                "keys.forEach(function(k,i){" +
+                "var v=values[i];" +
+                "if(v!==null){" +
+                "if(localStorage.getItem(k)!==v){" +
+                "localStorage.setItem(k,v);" +
                 "changed=true;" +
                 "}" +
-
-                "if(value!==null){" +
-                "window.AndroidPlanBridge.saveItem(key,value);" +
+                "window.AndroidPlanBridge.saveItem(k,v);" +
                 "}" +
-
                 "});" +
 
                 "return changed?'reload':'same';" +
@@ -438,7 +374,6 @@ public class MainActivity extends AppCompatActivity {
                 "}catch(e){" +
                 "return 'error:'+String(e);" +
                 "}" +
-
                 "})();";
 
         webView.evaluateJavascript(javascript, value -> {
@@ -490,13 +425,14 @@ public class MainActivity extends AppCompatActivity {
                 new Intent(this, DrawMonitorService.class);
 
         try {
+
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 startForegroundService(serviceIntent);
             } else {
                 startService(serviceIntent);
             }
 
-            Log.d(TAG, "后台开奖监控服务已请求启动");
+            Log.d(TAG, "后台监控服务启动请求已发送");
 
         } catch (Exception e) {
 
