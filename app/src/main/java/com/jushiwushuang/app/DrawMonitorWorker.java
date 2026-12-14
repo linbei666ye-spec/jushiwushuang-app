@@ -22,20 +22,29 @@ import java.io.InputStreamReader;
 import java.math.BigInteger;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Random;
 
 public class DrawMonitorWorker extends Worker {
 
-    private static final String API_URL =
-            "https://jushiwushuang-api.lin-bei666ye.workers.dev/api?type=current";
+    private static final String API_BASE =
+            "https://jushiwushuang-api.lin-bei666ye.workers.dev/api";
 
-    private static final String CHANNEL_ID = "draw_update_channel";
-    private static final int NOTIFICATION_ID = 1001;
+    private static final String CURRENT_URL =
+            API_BASE + "?type=current";
+
+    private static final String HISTORY_URL =
+            API_BASE + "?type=history";
+
+    private static final String PREFS_NAME =
+            "jushiwushuang_background";
 
     private static final String DRAW_KEY =
             "jushiwushuang_draw_history_v2";
@@ -45,6 +54,11 @@ public class DrawMonitorWorker extends Worker {
 
     private static final String RECORD_KEY =
             "jushiwushuang_plan_records_v2";
+
+    private static final String CHANNEL_ID =
+            "draw_update_channel";
+
+    private static final int NOTIFICATION_ID = 1001;
 
     public DrawMonitorWorker(
             @NonNull Context context,
@@ -59,125 +73,196 @@ public class DrawMonitorWorker extends Worker {
         HttpURLConnection connection = null;
 
         try {
-            URL url = new URL(API_URL);
-            connection = (HttpURLConnection) url.openConnection();
-            connection.setRequestMethod("GET");
-            connection.setConnectTimeout(15000);
-            connection.setReadTimeout(15000);
-            connection.setRequestProperty("Accept", "application/json");
+            JSONObject currentRoot = requestJSON(CURRENT_URL);
+            JSONObject currentData = findDrawData(currentRoot);
 
-            int status = connection.getResponseCode();
-
-            if (status != 200) {
+            if (currentData == null) {
                 return Result.retry();
             }
 
-            InputStream input = connection.getInputStream();
-
-            BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(input, "UTF-8"));
-
-            StringBuilder response = new StringBuilder();
-            String line;
-
-            while ((line = reader.readLine()) != null) {
-                response.append(line);
-            }
-
-            reader.close();
-            input.close();
-
-            JSONObject root = new JSONObject(response.toString());
-            JSONObject data = findDrawData(root);
-
-            if (data == null) {
+            if (!"10037".equals(currentRoot.optString(
+                    "lotCode", currentData.optString("lotCode", "10037")))) {
                 return Result.retry();
             }
 
-            String issue = data.optString("issue", "");
-            String time = data.optString("time", "");
-            JSONArray numbers = data.optJSONArray("numbers");
+            JSONObject current = normalizeDraw(currentData);
 
-            if (issue.isEmpty() || numbers == null
-                    || numbers.length() != 10) {
+            if (current == null) {
                 return Result.retry();
             }
 
-            ArrayList<Integer> cleanNumbers = new ArrayList<>();
+            JSONObject historyRoot = requestJSON(HISTORY_URL);
 
-            for (int i = 0; i < numbers.length(); i++) {
-                int number = numbers.optInt(i, -1);
+            if (!historyRoot.optBoolean("success", false)) {
+                return Result.retry();
+            }
 
-                if (number < 1 || number > 10) {
-                    return Result.retry();
+            JSONArray historyArray =
+                    historyRoot.optJSONArray("draws");
+
+            if (historyArray == null) {
+                return Result.retry();
+            }
+
+            ArrayList<JSONObject> allDraws =
+                    new ArrayList<>();
+
+            for (int i = 0; i < historyArray.length(); i++) {
+                JSONObject item = historyArray.optJSONObject(i);
+                JSONObject draw = normalizeDraw(item);
+
+                if (draw != null) {
+                    allDraws.add(draw);
                 }
-
-                cleanNumbers.add(number);
             }
+
+            addOrReplaceDraw(allDraws, current);
+
+            Collections.sort(allDraws,
+                    (a, b) -> compareIssue(
+                            a.optString("issue"),
+                            b.optString("issue")
+                    )
+            );
 
             Context context = getApplicationContext();
 
-            SharedPreferences prefs = context.getSharedPreferences(
-                    "jushiwushuang_background",
-                    Context.MODE_PRIVATE);
+            SharedPreferences prefs =
+                    context.getSharedPreferences(
+                            PREFS_NAME,
+                            Context.MODE_PRIVATE
+                    );
 
-            String oldIssue = prefs.getString("last_issue", "");
-            boolean isNewDraw = !issue.equals(oldIssue);
+            String oldIssue =
+                    prefs.getString("last_issue", "");
 
-            JSONObject draw = new JSONObject();
-            draw.put("issue", issue);
-            draw.put("time", time);
-            draw.put("numbers", new JSONArray(cleanNumbers));
+            JSONArray drawHistory = buildLatestDrawHistory(
+                    readArray(prefs.getString(DRAW_KEY, "[]")),
+                    allDraws
+            );
 
-            JSONArray drawHistory = readArray(
-                    prefs.getString(DRAW_KEY, "[]"));
+            JSONArray records =
+                    readArray(prefs.getString(RECORD_KEY, "[]"));
 
-            addDrawHistory(drawHistory, draw);
-
-            JSONArray records = readArray(
-                    prefs.getString(RECORD_KEY, "[]"));
-
-            String planText = prefs.getString(PLAN_KEY, "null");
-            JSONObject plan = readObject(planText);
-
-            String resultText = "";
+            JSONObject plan =
+                    readObject(prefs.getString(PLAN_KEY, "null"));
 
             if (plan == null) {
-                plan = createPlan(issue);
-            } else {
-                String lastSettled = plan.optString(
-                        "lastSettledIssue", "");
+                plan = createPlan(current.optString("issue"));
+            }
 
-                if (compareIssue(issue, lastSettled) > 0
-                        && "进行中".equals(
-                        plan.optString("status", "进行中"))) {
+            Map<String, String> settlementResults =
+                    new HashMap<>();
 
-                    resultText = settlePlan(
-                            plan, records, issue, time, cleanNumbers);
+            for (JSONObject draw : allDraws) {
 
-                    if ("收米".equals(resultText)
-                            || "挂".equals(resultText)) {
+                String issue = draw.optString("issue");
 
-                        plan = createPlan(issue);
-                    }
+                String lastSettled =
+                        plan.optString("lastSettledIssue", "");
+
+                if (compareIssue(issue, lastSettled) <= 0) {
+                    continue;
+                }
+
+                String expectedIssue = nextIssue(
+                        plan.optString("startIssue", ""),
+                        plan.optInt("count", 0)
+                );
+
+                int comparison =
+                        compareIssue(issue, expectedIssue);
+
+                // 尚未到计划应结算的期号。
+                if (comparison < 0) {
+                    continue;
+                }
+
+                // 中间期号缺失，不允许跳过。
+                if (comparison > 0) {
+                    break;
+                }
+
+                JSONArray numberArray =
+                        draw.optJSONArray("numbers");
+
+                if (numberArray == null ||
+                        numberArray.length() != 10) {
+                    continue;
+                }
+
+                ArrayList<Integer> numbers =
+                        new ArrayList<>();
+
+                for (int i = 0; i < numberArray.length(); i++) {
+                    numbers.add(numberArray.optInt(i));
+                }
+
+                String result = settlePlan(
+                        plan,
+                        records,
+                        draw,
+                        numbers
+                );
+
+                if (!result.isEmpty()) {
+                    settlementResults.put(issue, result);
+                }
+
+                if ("收米".equals(result) ||
+                        "挂".equals(result)) {
+
+                    plan = createPlan(issue);
                 }
             }
 
-            prefs.edit()
-                    .putString("last_issue", issue)
-                    .putString("last_numbers", joinNumbers(cleanNumbers))
-                    .putString("last_time", time)
-                    .putString(DRAW_KEY, drawHistory.toString())
-                    .putString(PLAN_KEY, plan.toString())
-                    .putString(RECORD_KEY, records.toString())
-                    .apply();
+            String currentIssue =
+                    current.optString("issue");
 
-            if (isNewDraw) {
+            String resultText =
+                    settlementResults.getOrDefault(
+                            currentIssue, "");
+
+            String currentNumbers =
+                    joinNumbers(current.optJSONArray("numbers"));
+
+            String currentTime =
+                    current.optString("time", "");
+
+            SharedPreferences.Editor editor =
+                    prefs.edit();
+
+            editor.putString(
+                    "last_issue", currentIssue);
+
+            editor.putString(
+                    "last_numbers", currentNumbers);
+
+            editor.putString(
+                    "last_time", currentTime);
+
+            editor.putString(
+                    DRAW_KEY, drawHistory.toString());
+
+            editor.putString(
+                    PLAN_KEY, plan.toString());
+
+            editor.putString(
+                    RECORD_KEY, records.toString());
+
+            // 一次提交，避免只写入部分状态。
+            boolean saved = editor.commit();
+
+            if (!saved) {
+                return Result.retry();
+            }
+
+            if (!currentIssue.equals(oldIssue)) {
                 showNotification(
                         context,
-                        issue,
-                        joinNumbers(cleanNumbers),
-                        time,
+                        currentIssue,
+                        currentNumbers,
+                        currentTime,
                         resultText
                 );
             }
@@ -185,7 +270,72 @@ public class DrawMonitorWorker extends Worker {
             return Result.success();
 
         } catch (Exception e) {
+            android.util.Log.e(
+                    "DrawMonitorWorker",
+                    "后台开奖检查失败",
+                    e
+            );
+
             return Result.retry();
+
+        } finally {
+            if (connection != null) {
+                connection.disconnect();
+            }
+        }
+    }
+
+    private JSONObject requestJSON(String address)
+            throws Exception {
+
+        HttpURLConnection connection = null;
+
+        try {
+            URL url = new URL(address);
+
+            connection =
+                    (HttpURLConnection) url.openConnection();
+
+            connection.setRequestMethod("GET");
+            connection.setConnectTimeout(15000);
+            connection.setReadTimeout(15000);
+            connection.setUseCaches(false);
+
+            connection.setRequestProperty(
+                    "Accept", "application/json");
+
+            connection.setRequestProperty(
+                    "Cache-Control", "no-cache");
+
+            int status = connection.getResponseCode();
+
+            if (status != 200) {
+                throw new Exception(
+                        "接口请求失败，HTTP " + status);
+            }
+
+            try (InputStream input =
+                         connection.getInputStream();
+
+                 BufferedReader reader =
+                         new BufferedReader(
+                                 new InputStreamReader(
+                                         input,
+                                         StandardCharsets.UTF_8
+                                 )
+                         )) {
+
+                StringBuilder response =
+                        new StringBuilder();
+
+                String line;
+
+                while ((line = reader.readLine()) != null) {
+                    response.append(line);
+                }
+
+                return new JSONObject(response.toString());
+            }
 
         } finally {
             if (connection != null) {
@@ -223,11 +373,71 @@ public class DrawMonitorWorker extends Worker {
         return null;
     }
 
+    private JSONObject normalizeDraw(JSONObject item) {
+
+        if (item == null) {
+            return null;
+        }
+
+        String issue = item.optString("issue", "");
+
+        JSONArray source = item.optJSONArray("numbers");
+
+        if (issue.isEmpty() ||
+                source == null ||
+                source.length() != 10) {
+            return null;
+        }
+
+        JSONArray numbers = new JSONArray();
+
+        boolean[] used = new boolean[11];
+
+        for (int i = 0; i < 10; i++) {
+
+            int number = source.optInt(i, -1);
+
+            if (number < 1 ||
+                    number > 10 ||
+                    used[number]) {
+                return null;
+            }
+
+            used[number] = true;
+            numbers.put(number);
+        }
+
+        JSONObject draw = new JSONObject();
+
+        try {
+            draw.put("issue", issue);
+            draw.put("time", item.optString("time", "--"));
+            draw.put("numbers", numbers);
+
+            return draw;
+
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     private JSONObject readObject(String value) {
+
         try {
             JSONObject object = new JSONObject(value);
 
             if (object.isNull("id")) {
+                return null;
+            }
+
+            JSONArray codes = object.optJSONArray("codes");
+
+            if (codes == null || codes.length() != 7) {
+                return null;
+            }
+
+            if (object.optInt("position", 0) < 1 ||
+                    object.optInt("position", 0) > 10) {
                 return null;
             }
 
@@ -239,6 +449,7 @@ public class DrawMonitorWorker extends Worker {
     }
 
     private JSONArray readArray(String value) {
+
         try {
             return new JSONArray(value);
         } catch (Exception e) {
@@ -257,12 +468,12 @@ public class DrawMonitorWorker extends Worker {
 
         Collections.shuffle(all);
 
-        JSONArray codes = new JSONArray();
-
-        ArrayList<Integer> selected = new ArrayList<>(
-                all.subList(0, 7));
+        ArrayList<Integer> selected =
+                new ArrayList<>(all.subList(0, 7));
 
         Collections.sort(selected);
+
+        JSONArray codes = new JSONArray();
 
         for (Integer number : selected) {
             codes.put(number);
@@ -271,13 +482,27 @@ public class DrawMonitorWorker extends Worker {
         JSONObject plan = new JSONObject();
 
         plan.put("id", System.currentTimeMillis());
-        plan.put("position", new Random().nextInt(10) + 1);
+
+        plan.put(
+                "position",
+                new Random().nextInt(10) + 1
+        );
+
         plan.put("codes", codes);
-        plan.put("startIssue", nextIssue(baseIssue));
+
+        plan.put(
+                "startIssue",
+                nextIssue(baseIssue, 1)
+        );
+
         plan.put("lastSettledIssue", baseIssue);
+
         plan.put("count", 0);
+
         plan.put("results", new JSONArray());
+
         plan.put("status", "进行中");
+
         plan.put("createdAt", nowText());
 
         return plan;
@@ -286,23 +511,23 @@ public class DrawMonitorWorker extends Worker {
     private String settlePlan(
             JSONObject plan,
             JSONArray records,
-            String issue,
-            String time,
-            ArrayList<Integer> numbers) throws Exception {
+            JSONObject draw,
+            ArrayList<Integer> numbers)
+            throws Exception {
 
         int position = plan.optInt("position", 0);
 
-        if (position < 1 || position > 10) {
-            return "";
-        }
-
         JSONArray codes = plan.optJSONArray("codes");
 
-        if (codes == null || codes.length() != 7) {
+        if (position < 1 ||
+                position > 10 ||
+                codes == null ||
+                codes.length() != 7) {
             return "";
         }
 
         int actual = numbers.get(position - 1);
+
         boolean hit = false;
 
         for (int i = 0; i < codes.length(); i++) {
@@ -314,22 +539,37 @@ public class DrawMonitorWorker extends Worker {
 
         int count = plan.optInt("count", 0) + 1;
 
-        JSONArray results = plan.optJSONArray("results");
+        JSONArray results =
+                plan.optJSONArray("results");
 
         if (results == null) {
             results = new JSONArray();
         }
 
         JSONObject oneResult = new JSONObject();
-        oneResult.put("issue", issue);
+
+        oneResult.put(
+                "issue",
+                draw.optString("issue")
+        );
+
         oneResult.put("actual", actual);
         oneResult.put("hit", hit);
-        oneResult.put("time", time);
+
+        oneResult.put(
+                "time",
+                draw.optString("time", "--")
+        );
 
         results.put(oneResult);
 
         plan.put("count", count);
-        plan.put("lastSettledIssue", issue);
+
+        plan.put(
+                "lastSettledIssue",
+                draw.optString("issue")
+        );
+
         plan.put("results", results);
 
         if (hit) {
@@ -348,24 +588,56 @@ public class DrawMonitorWorker extends Worker {
     private void finishPlan(
             JSONObject plan,
             JSONArray records,
-            String result) throws Exception {
+            String result)
+            throws Exception {
 
         JSONObject finished = new JSONObject();
 
         finished.put("id", plan.optLong("id"));
-        finished.put("startIssue", plan.optString("startIssue"));
-        finished.put("position", plan.optInt("position"));
-        finished.put("codes", plan.optJSONArray("codes"));
-        finished.put("count", plan.optInt("count"));
+
+        finished.put(
+                "startIssue",
+                plan.optString("startIssue")
+        );
+
+        finished.put(
+                "position",
+                plan.optInt("position")
+        );
+
+        finished.put(
+                "codes",
+                plan.optJSONArray("codes")
+        );
+
+        finished.put(
+                "count",
+                plan.optInt("count")
+        );
+
         finished.put("result", result);
-        finished.put("results", plan.optJSONArray("results"));
-        finished.put("createdAt", plan.optString("createdAt"));
+
+        finished.put(
+                "results",
+                plan.optJSONArray("results")
+        );
+
+        finished.put(
+                "createdAt",
+                plan.optString("createdAt")
+        );
+
         finished.put("finishedAt", nowText());
 
+        // 新记录放在最前面，旧记录向后移动。
         JSONArray updated = new JSONArray();
+
         updated.put(finished);
 
-        for (int i = 0; i < records.length() && i < 99; i++) {
+        for (int i = 0;
+             i < records.length() && i < 99;
+             i++) {
+
             updated.put(records.get(i));
         }
 
@@ -373,62 +645,94 @@ public class DrawMonitorWorker extends Worker {
             updated.remove(updated.length() - 1);
         }
 
-        for (int i = 0; i < updated.length(); i++) {
-            records.put(i, updated.get(i));
+        // 正确替换原数组，避免旧记录残留。
+        for (int i = records.length() - 1; i >= 0; i--) {
+            records.remove(i);
         }
 
-        while (records.length() > 100) {
-            records.remove(records.length() - 1);
+        for (int i = 0; i < updated.length(); i++) {
+            records.put(updated.get(i));
         }
     }
 
-    private void addDrawHistory(
-            JSONArray history,
-            JSONObject draw) throws Exception {
+    private JSONArray buildLatestDrawHistory(
+            JSONArray oldHistory,
+            ArrayList<JSONObject> newDraws)
+            throws Exception {
 
-        String issue = draw.optString("issue");
+        Map<String, JSONObject> map =
+                new HashMap<>();
 
-        for (int i = 0; i < history.length(); i++) {
-            JSONObject old = history.optJSONObject(i);
+        for (int i = 0; i < oldHistory.length(); i++) {
 
-            if (old != null
-                    && issue.equals(old.optString("issue"))) {
+            JSONObject item =
+                    normalizeDraw(oldHistory.optJSONObject(i));
+
+            if (item != null) {
+                map.put(item.optString("issue"), item);
+            }
+        }
+
+        for (JSONObject draw : newDraws) {
+            map.put(draw.optString("issue"), draw);
+        }
+
+        ArrayList<JSONObject> sorted =
+                new ArrayList<>(map.values());
+
+        sorted.sort((a, b) ->
+                compareIssue(
+                        b.optString("issue"),
+                        a.optString("issue")
+                )
+        );
+
+        JSONArray result = new JSONArray();
+
+        for (int i = 0; i < sorted.size() && i < 15; i++) {
+            result.put(sorted.get(i));
+        }
+
+        return result;
+    }
+
+    private void addOrReplaceDraw(
+            ArrayList<JSONObject> draws,
+            JSONObject newDraw) {
+
+        String issue = newDraw.optString("issue");
+
+        for (int i = 0; i < draws.size(); i++) {
+
+            if (issue.equals(
+                    draws.get(i).optString("issue"))) {
+
+                draws.set(i, newDraw);
                 return;
             }
         }
 
-        JSONArray updated = new JSONArray();
-        updated.put(draw);
-
-        for (int i = 0; i < history.length() && i < 14; i++) {
-            updated.put(history.get(i));
-        }
-
-        while (updated.length() > 15) {
-            updated.remove(updated.length() - 1);
-        }
-
-        for (int i = 0; i < updated.length(); i++) {
-            history.put(i, updated.get(i));
-        }
-
-        while (history.length() > 15) {
-            history.remove(history.length() - 1);
-        }
+        draws.add(newDraw);
     }
 
     private int compareIssue(String a, String b) {
+
         try {
-            return new BigInteger(a).compareTo(new BigInteger(b));
+            return new BigInteger(a).compareTo(
+                    new BigInteger(b)
+            );
+
         } catch (Exception e) {
             return a.compareTo(b);
         }
     }
 
-    private String nextIssue(String issue) {
+    private String nextIssue(String issue, int step) {
+
         try {
             String next = new BigInteger(issue)
-                    .add(BigInteger.ONE).toString();
+                    .add(BigInteger.valueOf(step))
+                    .toString();
 
             while (next.length() < issue.length()) {
                 next = "0" + next;
@@ -441,20 +745,32 @@ public class DrawMonitorWorker extends Worker {
         }
     }
 
-    private String joinNumbers(ArrayList<Integer> numbers) {
+    private String joinNumbers(JSONArray numbers) {
+
+        if (numbers == null) {
+            return "";
+        }
+
         StringBuilder result = new StringBuilder();
 
-        for (int i = 0; i < numbers.size(); i++) {
-            if (i > 0) result.append(",");
+        for (int i = 0; i < numbers.length(); i++) {
+
+            if (i > 0) {
+                result.append(",");
+            }
 
             result.append(String.format(
-                    Locale.US, "%02d", numbers.get(i)));
+                    Locale.US,
+                    "%02d",
+                    numbers.optInt(i)
+            ));
         }
 
         return result.toString();
     }
 
     private String nowText() {
+
         return new SimpleDateFormat(
                 "yyyy-MM-dd HH:mm:ss",
                 Locale.getDefault()
@@ -470,37 +786,59 @@ public class DrawMonitorWorker extends Worker {
 
         NotificationManager manager =
                 (NotificationManager) context.getSystemService(
-                        Context.NOTIFICATION_SERVICE);
+                        Context.NOTIFICATION_SERVICE
+                );
 
-        if (manager == null) return;
+        if (manager == null) {
+            return;
+        }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel channel = new NotificationChannel(
-                    CHANNEL_ID,
-                    "开奖数据更新",
-                    NotificationManager.IMPORTANCE_DEFAULT);
 
-            channel.setDescription("新一期开奖数据和计划结算提醒");
+            NotificationChannel channel =
+                    new NotificationChannel(
+                            CHANNEL_ID,
+                            "开奖数据更新",
+                            NotificationManager.IMPORTANCE_DEFAULT
+                    );
+
+            channel.setDescription(
+                    "新一期开奖数据和计划结算提醒"
+            );
+
             manager.createNotificationChannel(channel);
         }
 
         String detail =
-                "最新期号：" + issue
-                        + "\n开奖号码：" + numbers
-                        + "\n开奖时间：" + time;
+                "最新期号：" + issue +
+                "\n开奖号码：" + numbers +
+                "\n开奖时间：" + time;
 
         if (!resultText.isEmpty()) {
             detail += "\n本期计划结果：" + resultText;
         }
 
         Notification notification =
-                new NotificationCompat.Builder(context, CHANNEL_ID)
-                        .setSmallIcon(android.R.drawable.ic_popup_sync)
-                        .setContentTitle("举世无双计划：开奖数据已更新")
-                        .setContentText("第 " + issue + " 期 · " + numbers)
-                        .setStyle(new NotificationCompat.BigTextStyle()
-                                .bigText(detail))
-                        .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                new NotificationCompat.Builder(
+                        context,
+                        CHANNEL_ID
+                )
+                        .setSmallIcon(
+                                android.R.drawable.ic_popup_sync
+                        )
+                        .setContentTitle(
+                                "举世无双计划：开奖数据已更新"
+                        )
+                        .setContentText(
+                                "第 " + issue + " 期 · " + numbers
+                        )
+                        .setStyle(
+                                new NotificationCompat.BigTextStyle()
+                                        .bigText(detail)
+                        )
+                        .setPriority(
+                                NotificationCompat.PRIORITY_DEFAULT
+                        )
                         .setAutoCancel(true)
                         .build();
 
