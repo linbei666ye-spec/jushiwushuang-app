@@ -296,9 +296,31 @@ function loadJSON(key, fallback) {
 }
 
 function saveAll() {
-  localStorage.setItem(DRAW_KEY, JSON.stringify(drawHistory));
-  localStorage.setItem(PLAN_KEY, JSON.stringify(currentPlan));
-  localStorage.setItem(RECORD_KEY, JSON.stringify(planRecords.slice(0, 100)));
+  const drawValue = JSON.stringify(drawHistory.slice(0, 15));
+  const planValue = JSON.stringify(currentPlan);
+  const recordValue = JSON.stringify(planRecords.slice(0, 100));
+
+  localStorage.setItem(DRAW_KEY, drawValue);
+  localStorage.setItem(PLAN_KEY, planValue);
+  localStorage.setItem(RECORD_KEY, recordValue);
+
+  // 网页产生的最新状态也写回安卓本地存储，供后台任务继续使用。
+  saveToAndroid(DRAW_KEY, drawValue);
+  saveToAndroid(PLAN_KEY, planValue);
+  saveToAndroid(RECORD_KEY, recordValue);
+}
+
+function saveToAndroid(key, value) {
+  try {
+    if (window.AndroidPlanBridge &&
+        typeof window.AndroidPlanBridge.saveItem === "function") {
+      window.AndroidPlanBridge.saveItem(String(key), String(value));
+      return true;
+    }
+  } catch (error) {
+    console.log("写入安卓后台数据失败：" + key, error);
+  }
+  return false;
 }
 
 function issueNumber(issue) {
@@ -520,7 +542,9 @@ function addDrawHistory(draw) {
   });
 
   drawHistory = drawHistory.slice(0, 15);
-  localStorage.setItem(DRAW_KEY, JSON.stringify(drawHistory));
+  const value = JSON.stringify(drawHistory);
+  localStorage.setItem(DRAW_KEY, value);
+  saveToAndroid(DRAW_KEY, value);
   renderDrawHistory();
 }
 
@@ -988,7 +1012,91 @@ function resetCalculator() {
   calculatePlan();
 }
 
-/* 从Android后台读取最新计划、结算和历史记录 */
+/* 合并网页与安卓后台状态，避免旧数据覆盖新数据 */
+function safeParseStored(value, fallback) {
+  if (value === null || value === undefined || value === "") return fallback;
+  try {
+    return typeof value === "string" ? JSON.parse(value) : value;
+  } catch (error) {
+    return fallback;
+  }
+}
+
+function planProgress(plan) {
+  if (!plan || typeof plan !== "object") return -1;
+  const issue = issueNumber(plan.lastSettledIssue || plan.startIssue);
+  const count = Number(plan.count || 0);
+  return issue * 10 + count;
+}
+
+function mergePlanStates(localPlan, androidPlan) {
+  if (!localPlan) return androidPlan || null;
+  if (!androidPlan) return localPlan;
+
+  const localProgress = planProgress(localPlan);
+  const androidProgress = planProgress(androidPlan);
+
+  if (androidProgress > localProgress) return androidPlan;
+  if (localProgress > androidProgress) return localPlan;
+
+  const localResults = Array.isArray(localPlan.results) ? localPlan.results.length : 0;
+  const androidResults = Array.isArray(androidPlan.results) ? androidPlan.results.length : 0;
+  return androidResults > localResults ? androidPlan : localPlan;
+}
+
+function recordIdentity(item) {
+  if (!item) return "";
+  return [
+    String(item.id || ""),
+    String(item.startIssue || ""),
+    String(item.position || ""),
+    String(item.finishedAt || ""),
+    String(item.result || "")
+  ].join("|");
+}
+
+function recordTime(item) {
+  const time = Date.parse(String(item && (item.finishedAt || item.createdAt) || "").replace(" ", "T"));
+  return Number.isFinite(time) ? time : Number(item && item.id || 0);
+}
+
+function mergePlanRecords(localRecords, androidRecords) {
+  const map = new Map();
+
+  [...(Array.isArray(localRecords) ? localRecords : []),
+   ...(Array.isArray(androidRecords) ? androidRecords : [])].forEach(item => {
+    if (!item || !Array.isArray(item.codes)) return;
+    const key = recordIdentity(item);
+    if (!key) return;
+
+    const old = map.get(key);
+    // 同一轮以结算字段更完整的记录为准。
+    if (!old ||
+        (Array.isArray(item.results) ? item.results.length : 0) >
+        (Array.isArray(old.results) ? old.results.length : 0)) {
+      map.set(key, item);
+    }
+  });
+
+  return Array.from(map.values())
+    .sort((a, b) => recordTime(b) - recordTime(a))
+    .slice(0, 100);
+}
+
+function mergeDrawHistory(localDraws, androidDraws) {
+  const map = new Map();
+
+  [...(Array.isArray(localDraws) ? localDraws : []),
+   ...(Array.isArray(androidDraws) ? androidDraws : [])].forEach(item => {
+    const draw = normalizeDraw(item);
+    if (draw) map.set(draw.issue, draw);
+  });
+
+  return Array.from(map.values())
+    .sort((a, b) => issueNumber(b.issue) - issueNumber(a.issue))
+    .slice(0, 15);
+}
+
 function syncBackgroundHistory() {
   if (!window.AndroidPlanBridge ||
       typeof window.AndroidPlanBridge.getBackgroundState !== "function") {
@@ -997,69 +1105,46 @@ function syncBackgroundHistory() {
 
   try {
     const raw = window.AndroidPlanBridge.getBackgroundState();
-    if (!raw) return false;
-
-    const state = typeof raw === "string" ? JSON.parse(raw) : raw;
+    const state = safeParseStored(raw, null);
     if (!state || typeof state !== "object") return false;
 
-    let changed = false;
+    const androidDraws = safeParseStored(state[DRAW_KEY], []);
+    const androidPlan = safeParseStored(state[PLAN_KEY], null);
+    const androidRecords = safeParseStored(state[RECORD_KEY], []);
 
-    const drawValue = state[DRAW_KEY];
-    if (typeof drawValue === "string" && drawValue) {
-      const parsed = JSON.parse(drawValue);
-      if (Array.isArray(parsed)) {
-        const normalized = parsed
-          .filter(item => item && item.issue && Array.isArray(item.numbers))
-          .map(item => ({
-            issue: String(item.issue),
-            time: String(item.time || "--"),
-            numbers: item.numbers.map(Number)
-          }))
-          .filter(item => item.numbers.length === 10 &&
-            item.numbers.every(n => Number.isInteger(n) && n >= 1 && n <= 10))
-          .slice(0, 15);
+    const mergedDraws = mergeDrawHistory(drawHistory, androidDraws);
+    const mergedPlan = mergePlanStates(currentPlan, androidPlan);
+    const mergedRecords = mergePlanRecords(planRecords, androidRecords);
 
-        if (JSON.stringify(drawHistory) !== JSON.stringify(normalized)) {
-          drawHistory = normalized;
-          localStorage.setItem(DRAW_KEY, JSON.stringify(drawHistory));
-          renderDrawHistory();
-          changed = true;
-        }
-      }
-    }
+    const changed =
+      JSON.stringify(drawHistory) !== JSON.stringify(mergedDraws) ||
+      JSON.stringify(currentPlan) !== JSON.stringify(mergedPlan) ||
+      JSON.stringify(planRecords) !== JSON.stringify(mergedRecords);
 
-    const planValue = state[PLAN_KEY];
-    if (typeof planValue === "string" && planValue) {
-      const parsed = JSON.parse(planValue);
-      if (parsed && typeof parsed === "object" &&
-          JSON.stringify(currentPlan) !== JSON.stringify(parsed)) {
-        currentPlan = parsed;
-        localStorage.setItem(PLAN_KEY, JSON.stringify(currentPlan));
-        renderPlan();
-        changed = true;
-      }
-    }
+    if (!changed) return false;
 
-    const recordsValue = state[RECORD_KEY];
-    if (typeof recordsValue === "string" && recordsValue) {
-      const parsed = JSON.parse(recordsValue);
-      if (Array.isArray(parsed)) {
-        const normalized = parsed.slice(0, 100);
-        if (JSON.stringify(planRecords) !== JSON.stringify(normalized)) {
-          planRecords = normalized;
-          localStorage.setItem(RECORD_KEY, JSON.stringify(planRecords));
-          renderPlanHistory();
-          changed = true;
-        }
-      }
-    }
+    drawHistory = mergedDraws;
+    currentPlan = mergedPlan;
+    planRecords = mergedRecords;
 
-    if (changed) {
-      renderPlanHistory();
-      if (currentPlan) renderPlan();
-    }
+    // 合并后的状态同时保存到网页和安卓，下一次后台运行可继续接着结算。
+    const drawValue = JSON.stringify(drawHistory);
+    const planValue = JSON.stringify(currentPlan);
+    const recordValue = JSON.stringify(planRecords);
 
-    return changed;
+    localStorage.setItem(DRAW_KEY, drawValue);
+    localStorage.setItem(PLAN_KEY, planValue);
+    localStorage.setItem(RECORD_KEY, recordValue);
+
+    saveToAndroid(DRAW_KEY, drawValue);
+    saveToAndroid(PLAN_KEY, planValue);
+    saveToAndroid(RECORD_KEY, recordValue);
+
+    renderDrawHistory();
+    renderPlanHistory();
+    if (currentPlan) renderPlan();
+
+    return true;
   } catch (error) {
     console.log("同步Android后台计划记录失败：", error);
     return false;
