@@ -19,7 +19,6 @@ public class PlanDataBridge {
     private static final String PREFS =
             "jushiwushuang_background";
 
-    // 必须是纯网址
     private static final String API_URL =
             "https://jushiwushuang-api.lin-bei666ye.workers.dev/api?type=current";
 
@@ -40,15 +39,31 @@ public class PlanDataBridge {
 
     @JavascriptInterface
     public void saveItem(String key, String value) {
+
         if (key == null || value == null) {
             return;
         }
 
         for (String allowed : ALLOWED_KEYS) {
+
             if (allowed.equals(key)) {
-                preferences.edit()
-                        .putString(key, value)
-                        .apply();
+
+                try {
+                    // 确认保存的是合法 JSON
+                    new org.json.JSONTokener(value).nextValue();
+
+                    preferences.edit()
+                            .putString(key, value)
+                            .apply();
+
+                } catch (Exception e) {
+                    android.util.Log.e(
+                            "PlanDataBridge",
+                            "数据格式错误：" + key,
+                            e
+                    );
+                }
+
                 return;
             }
         }
@@ -56,11 +71,15 @@ public class PlanDataBridge {
 
     @JavascriptInterface
     public String getBackgroundState() {
+
         JSONObject result = new JSONObject();
 
         try {
+
             for (String key : ALLOWED_KEYS) {
+
                 if (preferences.contains(key)) {
+
                     result.put(
                             key,
                             preferences.getString(key, "")
@@ -71,15 +90,18 @@ public class PlanDataBridge {
             return result.toString();
 
         } catch (Exception e) {
+
             return "{}";
         }
     }
 
     @JavascriptInterface
     public String getCurrentData() {
+
         HttpURLConnection connection = null;
 
         try {
+
             URL url = new URL(API_URL);
 
             connection = (HttpURLConnection)
@@ -112,20 +134,28 @@ public class PlanDataBridge {
             }
 
             if (stream == null) {
+
                 JSONObject error = new JSONObject();
+
                 error.put("success", false);
-                error.put("message", "服务器没有返回数据，HTTP " + status);
+                error.put(
+                        "message",
+                        "服务器没有返回数据，HTTP " + status
+                );
+
                 return error.toString();
             }
 
             StringBuilder result = new StringBuilder();
 
-            try (BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(
-                            stream,
-                            StandardCharsets.UTF_8
-                    )
-            )) {
+            try (BufferedReader reader =
+                         new BufferedReader(
+                                 new InputStreamReader(
+                                         stream,
+                                         StandardCharsets.UTF_8
+                                 )
+                         )) {
+
                 String line;
 
                 while ((line = reader.readLine()) != null) {
@@ -134,35 +164,47 @@ public class PlanDataBridge {
             }
 
             if (status < 200 || status >= 300) {
+
                 JSONObject error = new JSONObject();
+
                 error.put("success", false);
-                error.put("message", "接口请求失败，HTTP " + status);
+                error.put(
+                        "message",
+                        "接口请求失败，HTTP " + status
+                );
                 error.put("detail", result.toString());
+
                 return error.toString();
             }
 
-            JSONObject data = new JSONObject(result.toString());
+            JSONObject data =
+                    new JSONObject(result.toString());
 
             return data.toString();
 
         } catch (Exception e) {
+
             JSONObject error = new JSONObject();
 
             try {
+
                 error.put("success", false);
+
                 error.put(
                         "message",
                         "Android读取失败：" +
-                        (e.getMessage() == null
-                                ? e.getClass().getSimpleName()
-                                : e.getMessage())
+                                (e.getMessage() == null
+                                        ? e.getClass().getSimpleName()
+                                        : e.getMessage())
                 );
+
             } catch (Exception ignored) {
             }
 
             return error.toString();
 
         } finally {
+
             if (connection != null) {
                 connection.disconnect();
             }
