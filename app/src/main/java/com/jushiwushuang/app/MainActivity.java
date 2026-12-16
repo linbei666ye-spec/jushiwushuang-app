@@ -25,6 +25,7 @@ public class MainActivity extends AppCompatActivity {
 
     private static final String TAG = "Jushiwushuang";
 
+    // 必须使用纯网址，不要加方括号或圆括号
     private static final String PAGE_URL =
             "https://linbei666ye-spec.github.io/jushiwushuang-app/";
 
@@ -57,11 +58,13 @@ public class MainActivity extends AppCompatActivity {
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
-        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+
+        // 使用默认缓存，避免每次打开都强制重新下载
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
 
         if (Build.VERSION.SDK_INT >= 21) {
             settings.setMixedContentMode(
-                    WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                    WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
             );
         }
 
@@ -104,6 +107,8 @@ public class MainActivity extends AppCompatActivity {
                 if (isAppPage(url)) {
                     errorPageShowing = false;
                 }
+
+                Log.d(TAG, "开始加载网页：" + url);
             }
 
             @Override
@@ -128,12 +133,9 @@ public class MainActivity extends AppCompatActivity {
                 if (Build.VERSION.SDK_INT >= 23
                         && request.isForMainFrame()) {
 
-                    String description =
-                            error.getDescription().toString();
-
                     showLoadError(
                             error.getErrorCode(),
-                            description
+                            error.getDescription().toString()
                     );
                 }
             }
@@ -151,25 +153,20 @@ public class MainActivity extends AppCompatActivity {
 
                     int status = response.getStatusCode();
 
-                    showLoadError(
-                            status,
-                            "服务器返回 HTTP " + status
-                    );
+                    if (status >= 400) {
+                        showLoadError(
+                                status,
+                                "服务器返回 HTTP " + status
+                        );
+                    }
                 }
             }
         });
 
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
 
-        if (savedInstanceState == null) {
-            webView.loadUrl(PAGE_URL);
-        } else {
-            webView.restoreState(savedInstanceState);
-
-            if (webView.getUrl() == null) {
-                webView.loadUrl(PAGE_URL);
-            }
-        }
+        // 直接加载正确的网页地址
+        webView.loadUrl(PAGE_URL);
 
         requestNotificationPermission();
     }
@@ -215,7 +212,9 @@ public class MainActivity extends AppCompatActivity {
                 "<button class='second' onclick='openBrowser()'>用手机浏览器打开</button>" +
                 "</div>" +
                 "<script>" +
-                "function retryPage(){window.location.href='" + PAGE_URL + "';}" +
+                "function retryPage(){" +
+                "window.location.href='" + PAGE_URL + "';" +
+                "}" +
                 "function openBrowser(){" +
                 "if(window.AndroidPageActions){" +
                 "window.AndroidPageActions.openInBrowser();" +
