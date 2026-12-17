@@ -4,8 +4,10 @@ package com.jushiwushuang.app;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.webkit.JavascriptInterface;
+import android.util.Log;
 
 import org.json.JSONObject;
+import org.json.JSONTokener;
 
 import java.io.BufferedReader;
 import java.io.InputStream;
@@ -16,9 +18,12 @@ import java.nio.charset.StandardCharsets;
 
 public class PlanDataBridge {
 
+    private static final String TAG = "PlanDataBridge";
+
     private static final String PREFS =
             "jushiwushuang_background";
 
+    // 必须使用纯网址，不能写成 Markdown 链接
     private static final String API_URL =
             "https://jushiwushuang-api.lin-bei666ye.workers.dev/api?type=current";
 
@@ -49,19 +54,19 @@ public class PlanDataBridge {
             if (allowed.equals(key)) {
 
                 try {
-                    // 确认保存的是合法 JSON
-                    new org.json.JSONTokener(value).nextValue();
+                    Object parsed =
+                            new JSONTokener(value).nextValue();
+
+                    if (parsed == null) {
+                        return;
+                    }
 
                     preferences.edit()
                             .putString(key, value)
                             .apply();
 
                 } catch (Exception e) {
-                    android.util.Log.e(
-                            "PlanDataBridge",
-                            "数据格式错误：" + key,
-                            e
-                    );
+                    Log.e(TAG, "数据格式错误：" + key, e);
                 }
 
                 return;
@@ -75,11 +80,9 @@ public class PlanDataBridge {
         JSONObject result = new JSONObject();
 
         try {
-
             for (String key : ALLOWED_KEYS) {
 
                 if (preferences.contains(key)) {
-
                     result.put(
                             key,
                             preferences.getString(key, "")
@@ -90,7 +93,7 @@ public class PlanDataBridge {
             return result.toString();
 
         } catch (Exception e) {
-
+            Log.e(TAG, "读取本地数据失败", e);
             return "{}";
         }
     }
@@ -101,15 +104,14 @@ public class PlanDataBridge {
         HttpURLConnection connection = null;
 
         try {
-
             URL url = new URL(API_URL);
 
             connection = (HttpURLConnection)
                     url.openConnection();
 
             connection.setRequestMethod("GET");
-            connection.setConnectTimeout(8000);
-            connection.setReadTimeout(8000);
+            connection.setConnectTimeout(15000);
+            connection.setReadTimeout(15000);
             connection.setUseCaches(false);
             connection.setInstanceFollowRedirects(true);
 
@@ -123,6 +125,11 @@ public class PlanDataBridge {
                     "no-cache"
             );
 
+            connection.setRequestProperty(
+                    "User-Agent",
+                    "Mozilla/5.0 Android"
+            );
+
             int status = connection.getResponseCode();
 
             InputStream stream;
@@ -134,15 +141,12 @@ public class PlanDataBridge {
             }
 
             if (stream == null) {
-
                 JSONObject error = new JSONObject();
-
                 error.put("success", false);
                 error.put(
                         "message",
                         "服务器没有返回数据，HTTP " + status
                 );
-
                 return error.toString();
             }
 
@@ -164,9 +168,7 @@ public class PlanDataBridge {
             }
 
             if (status < 200 || status >= 300) {
-
                 JSONObject error = new JSONObject();
-
                 error.put("success", false);
                 error.put(
                         "message",
@@ -180,14 +182,18 @@ public class PlanDataBridge {
             JSONObject data =
                     new JSONObject(result.toString());
 
+            Log.i(TAG, "开奖接口读取成功，期号：" +
+                    data.optString("issue"));
+
             return data.toString();
 
         } catch (Exception e) {
 
+            Log.e(TAG, "开奖接口连接失败", e);
+
             JSONObject error = new JSONObject();
 
             try {
-
                 error.put("success", false);
 
                 error.put(
